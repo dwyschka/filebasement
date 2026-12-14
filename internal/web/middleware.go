@@ -111,7 +111,7 @@ func (s *Server) session(next http.Handler) http.Handler {
 func isPublicPath(path string) bool {
 	switch {
 	case path == "/login", path == "/logout", path == "/setup", path == "/healthz",
-		path == "/favicon.ico", path == "/favicon.svg":
+		path == "/favicon.ico", path == "/favicon.svg", path == "/mcp":
 		return true
 	case strings.HasPrefix(path, "/static/"):
 		return true
@@ -155,8 +155,8 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 			return
 		}
 
-		// Token-authenticated API paths carry their own credentials.
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		// Token-authenticated API and MCP paths carry their own credentials.
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/mcp" {
 			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}

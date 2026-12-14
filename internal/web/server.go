@@ -14,6 +14,7 @@ import (
 	"github.com/filebasement/filebasement/internal/config"
 	"github.com/filebasement/filebasement/internal/crypt"
 	"github.com/filebasement/filebasement/internal/engine"
+	"github.com/filebasement/filebasement/internal/mcp"
 	"github.com/filebasement/filebasement/internal/store"
 )
 
@@ -26,6 +27,8 @@ type Server struct {
 	Log       *slog.Logger
 	templates *templateCache
 	mux       *http.ServeMux
+	// mcp serves the Model Context Protocol endpoint at /mcp.
+	mcp *mcp.Server
 	// assets is the short hash appended to /static URLs so a new build never
 	// serves a cached stylesheet together with fresh markup.
 	assets string
@@ -43,6 +46,11 @@ func New(cfg *config.Config, st *store.Store, eng *engine.Engine, box *crypt.Box
 		mux:       http.NewServeMux(),
 		assets:    assetVersion(),
 	}
+	// A browser session may use the MCP endpoint too, which makes the
+	// inspector tools usable without minting a token first.
+	s.mcp = mcp.New(st, eng, cfg, logger, func(r *http.Request) (*store.User, bool) {
+		return userFrom(r.Context())
+	})
 	s.routes()
 	return s
 }
@@ -58,6 +66,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /favicon.ico", s.favicon)
 	s.mux.HandleFunc("GET /favicon.svg", s.favicon)
 	s.mux.HandleFunc("GET /healthz", s.health)
+	s.mux.Handle("/mcp", s.mcp.Handler())
 
 	s.mux.HandleFunc("GET /setup", s.setupForm)
 	s.mux.HandleFunc("POST /setup", s.setupSubmit)

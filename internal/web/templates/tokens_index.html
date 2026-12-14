@@ -71,6 +71,60 @@
     </div>
 </div>
 
+<div class="card">
+    <div class="card-header">
+        <div class="grow">
+            <div class="card-title">{{icon "server"}} MCP server</div>
+            <div class="card-subtitle">
+                {{if .MCPEnabled}}The Model Context Protocol endpoint speaks JSON-RPC over HTTP. Authenticate with any token above.{{else}}Disabled on this instance. Set <span class="mono">MCP_ENABLED=true</span> to expose it.{{end}}
+            </div>
+        </div>
+        {{if .MCPEnabled}}<span class="badge badge-success">enabled</span>{{else}}<span class="badge badge-outline">disabled</span>{{end}}
+    </div>
+    {{if .MCPEnabled}}
+    <div class="stack">
+        <div class="field">
+            <label>Endpoint</label>
+            <div class="copy-field">
+                <input class="input mono" id="mcp-url" value="{{.MCPURL}}" readonly>
+                <button class="btn btn-outline btn-sm" type="button" data-copy-target="#mcp-url" data-copy-label="Copy">Copy</button>
+            </div>
+        </div>
+        <div class="field">
+            <label>Add it to Claude Code</label>
+            <pre class="log">claude mcp add --transport http filebasement {{.MCPURL}} \
+  --header "Authorization: Bearer {{"{{"}}YOUR_TOKEN{{"}}"}}"</pre>
+        </div>
+        <div class="field">
+            <label>Or use a JSON client</label>
+            <pre class="log">{
+  "mcpServers": {
+    "filebasement": {
+      "type": "http",
+      "url": "{{.MCPURL}}",
+      "headers": { "Authorization": "Bearer {{"{{"}}YOUR_TOKEN{{"}}"}}" }
+    }
+  }
+}</pre>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Tool</th><th>Description</th><th>Access</th></tr></thead>
+            <tbody>
+            {{range .MCPTools}}
+                <tr>
+                    <td class="mono nowrap">{{.Name}}</td>
+                    <td class="tiny muted">{{.Description}}</td>
+                    <td>{{if .Write}}<span class="badge badge-warning">operator</span>{{else}}<span class="badge badge-outline">read</span>{{end}}</td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{end}}
+</div>
+
 <dialog class="modal" id="token-new">
     <div class="modal-box">
         <div class="modal-title">New API token</div>

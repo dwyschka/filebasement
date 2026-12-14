@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/filebasement/filebasement/internal/mcp"
 	"github.com/filebasement/filebasement/internal/store"
 )
 
@@ -435,6 +436,20 @@ type tokensPage struct {
 	basePage
 	Tokens   []*store.APIToken
 	NewToken string
+	// MCP documentation for the endpoint.
+	MCPEnabled bool
+	MCPURL     string
+	MCPTools   []mcp.ToolSummary
+}
+
+// mcpDocs fills the Model Context Protocol card of the tokens page.
+func (s *Server) mcpDocs(r *http.Request, p *tokensPage) *tokensPage {
+	p.MCPEnabled = s.Cfg.MCPEnabled
+	p.MCPURL = s.absoluteURL(r, "/mcp")
+	if p.MCPEnabled {
+		p.MCPTools = s.mcp.Summaries()
+	}
+	return p
 }
 
 func (p *tokensPage) Base() *basePage { return &p.basePage }
@@ -448,10 +463,10 @@ func (s *Server) tokensIndex(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.Log.Error("list tokens", "error", err)
 	}
-	s.render(w, r, http.StatusOK, "tokens_index.html", &tokensPage{
+	s.render(w, r, http.StatusOK, "tokens_index.html", s.mcpDocs(r, &tokensPage{
 		basePage: s.configPage(r, "API Tokens", "tokens"),
 		Tokens:   tokens,
-	})
+	}))
 }
 
 func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) {
@@ -477,11 +492,11 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) {
 	s.audit(r, "token.create", "api_token", itoa64(tok.ID), "Created API token "+name)
 
 	tokens, _ := s.Store.ListAPITokens(r.Context())
-	s.render(w, r, http.StatusOK, "tokens_index.html", &tokensPage{
+	s.render(w, r, http.StatusOK, "tokens_index.html", s.mcpDocs(r, &tokensPage{
 		basePage: s.configPage(r, "API Tokens", "tokens"),
 		Tokens:   tokens,
 		NewToken: secret,
-	})
+	}))
 }
 
 func (s *Server) tokenDelete(w http.ResponseWriter, r *http.Request) {

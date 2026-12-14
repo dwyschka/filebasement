@@ -39,6 +39,9 @@ type Config struct {
 	MaxConcurrentRuns int
 	RunLogLimit       int
 
+	// MCPEnabled exposes the Model Context Protocol endpoint at /mcp.
+	MCPEnabled bool
+
 	AdminEmail    string
 	AdminPassword string
 	AdminName     string
@@ -116,6 +119,7 @@ func Load(version string) (*Config, error) {
 		SchedulerEnabled:  envBool("SCHEDULER_ENABLED", true),
 		MaxConcurrentRuns: envInt("MAX_CONCURRENT_RUNS", 2),
 		RunLogLimit:       envInt("RUN_LOG_LIMIT_BYTES", 512*1024),
+		MCPEnabled:        envBool("MCP_ENABLED", true),
 		AdminEmail:        env("ADMIN_EMAIL", ""),
 		AdminPassword:     env("ADMIN_PASSWORD", ""),
 		AdminName:         env("ADMIN_NAME", "Administrator"),

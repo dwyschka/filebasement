@@ -38,6 +38,8 @@ One static Go binary. SQLite underneath. No Node, no PHP, no external database.
 - **Activity log** — every action stored with the account, IP and user agent:
   sign-ins, job edits, triggers, cancellations, webhook and channel changes.
 - **REST API** — bearer tokens (stored hashed) for jobs, runs and triggers.
+- **MCP server** — `/mcp` speaks the Model Context Protocol over HTTP with the same
+  tokens, so Claude Code and other agents can inspect and trigger syncs directly.
 
 ## Quick start
 
@@ -91,6 +93,7 @@ DATA_DIR=./data PORT=8080 ./bin/filebasement
 | `RSYNC_BIN` / `SSH_BIN` / `SSHPASS_BIN` | `rsync` / `ssh` / `sshpass` | Binaries to call |
 | `MAX_CONCURRENT_RUNS` | `2` | Parallel rsync processes |
 | `SCHEDULER_ENABLED` | `true` | Run the cron scheduler inside this process |
+| `MCP_ENABLED` | `true` | Serve the MCP endpoint at `/mcp` |
 | `RUN_LOG_LIMIT_BYTES` | `524288` | Cap for the log kept in the database |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | Seed the first administrator |
 | `PUID` / `PGID` | `0` | In the container: drop to this uid/gid and chown `/data` |
@@ -140,6 +143,54 @@ curl -H "Authorization: Bearer fbt_…" http://localhost:8080/api/v1/jobs
 curl -X POST -H "Authorization: Bearer fbt_…" http://localhost:8080/api/v1/jobs/1/run
 curl -H "Authorization: Bearer fbt_…" "http://localhost:8080/api/v1/runs?status=failed&limit=5"
 ```
+
+## MCP server
+
+The app exposes a [Model Context Protocol](https://modelcontextprotocol.io) server at
+`/mcp` on the same port. It is Streamable HTTP with JSON-RPC 2.0 and authenticates with
+the same bearer tokens as the REST API, so a token inherits the role of its owner.
+Set `MCP_ENABLED=false` to switch the endpoint off; it then answers `404`.
+
+```bash
+claude mcp add --transport http filebasement http://localhost:8080/mcp \
+  --header "Authorization: Bearer fbt_…"
+```
+
+A JSON client can use:
+
+```json
+{
+  "mcpServers": {
+    "filebasement": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": { "Authorization": "Bearer fbt_…" }
+    }
+  }
+}
+```
+
+Tools:
+
+| Tool | Access | Purpose |
+| --- | --- | --- |
+| `get_overview` | read | Counts, queue state and the runs still in flight |
+| `list_sync_jobs` | read | Jobs with source, destination, state and last run |
+| `get_sync_job` | read | One job including schedules and recent runs |
+| `list_runs` | read | Runs, filterable by job, status and limit |
+| `get_run` | read | One run including its log tail |
+| `list_remotes` | read | Configured SSH endpoints (never their secrets) |
+| `trigger_sync` | operator | Queue a run, optionally as a dry run |
+| `cancel_run` | operator | Cancel a queued or running run |
+
+Write tools create `run.trigger` / `run.cancel` entries in the activity log with the
+bearer token's owner as actor, exactly like the UI or the REST API. A stdio-only client
+can bridge to the endpoint with `mcp-remote`:
+
+```bash
+npx mcp-remote http://localhost:8080/mcp --header "Authorization: Bearer fbt_…"
+```
+
 
 ## How a run is executed
 
