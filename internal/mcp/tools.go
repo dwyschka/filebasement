@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/engine"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/engine"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // tool is one MCP tool: its descriptor plus the function behind it.

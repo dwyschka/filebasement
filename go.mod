@@ -1,4 +1,4 @@
-module github.com/filebasement/filebasement
+module github.com/dwyschka/filebasement
 
 go 1.25
 

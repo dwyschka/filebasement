@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/config"
-	"github.com/filebasement/filebasement/internal/crypt"
-	"github.com/filebasement/filebasement/internal/rsync"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/config"
+	"github.com/dwyschka/filebasement/internal/crypt"
+	"github.com/dwyschka/filebasement/internal/rsync"
+	"github.com/dwyschka/filebasement/internal/store"
 	"github.com/robfig/cron/v3"
 )
 

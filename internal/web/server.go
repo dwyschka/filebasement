@@ -11,11 +11,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/filebasement/filebasement/internal/config"
-	"github.com/filebasement/filebasement/internal/crypt"
-	"github.com/filebasement/filebasement/internal/engine"
-	"github.com/filebasement/filebasement/internal/mcp"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/config"
+	"github.com/dwyschka/filebasement/internal/crypt"
+	"github.com/dwyschka/filebasement/internal/engine"
+	"github.com/dwyschka/filebasement/internal/mcp"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // Server holds the dependencies shared by every handler.

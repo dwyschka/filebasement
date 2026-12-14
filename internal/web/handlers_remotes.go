@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 type remotesPage struct {

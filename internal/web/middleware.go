@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/crypt"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/crypt"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 const (

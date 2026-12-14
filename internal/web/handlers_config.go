@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/mcp"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/mcp"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // --- users -----------------------------------------------------------------

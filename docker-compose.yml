@@ -1,6 +1,6 @@
 services:
   filebasement:
-    image: ghcr.io/filebasement/filebasement:latest
+    image: ghcr.io/dwyschka/filebasement:latest
     # For a local build instead of the published image:
     # build: .
     container_name: filebasement

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 func TestValidateCron(t *testing.T) {

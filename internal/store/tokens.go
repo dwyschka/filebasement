@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/crypt"
+	"github.com/dwyschka/filebasement/internal/crypt"
 )
 
 // APIToken is a bearer token that authorises the REST API.

@@ -15,11 +15,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/config"
-	"github.com/filebasement/filebasement/internal/crypt"
-	"github.com/filebasement/filebasement/internal/engine"
-	"github.com/filebasement/filebasement/internal/store"
-	"github.com/filebasement/filebasement/internal/web"
+	"github.com/dwyschka/filebasement/internal/config"
+	"github.com/dwyschka/filebasement/internal/crypt"
+	"github.com/dwyschka/filebasement/internal/engine"
+	"github.com/dwyschka/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/web"
 )
 
 // version is injected at build time (-ldflags "-X main.version=...").

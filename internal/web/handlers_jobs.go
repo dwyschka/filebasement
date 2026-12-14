@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/filebasement/filebasement/internal/engine"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/engine"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 type jobsPage struct {

@@ -1,7 +1,7 @@
 BINARY  := filebasement
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
-IMAGE   ?= ghcr.io/filebasement/filebasement:$(VERSION)
+IMAGE   ?= ghcr.io/dwyschka/filebasement:$(VERSION)
 
 .PHONY: help
 help: ## Show the available targets

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/crypt"
+	"github.com/dwyschka/filebasement/internal/crypt"
 )
 
 // SyncJob is a preconfigured rsync transfer between two locations.

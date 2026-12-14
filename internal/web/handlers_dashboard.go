@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 type dashboardPage struct {

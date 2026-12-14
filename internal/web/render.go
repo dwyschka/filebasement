@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/engine"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/engine"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 //go:embed templates/*.html

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // webhookTrigger starts a sync job from an unguessable per-job token:

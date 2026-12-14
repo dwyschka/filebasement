@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/filebasement/filebasement/internal/config"
-	"github.com/filebasement/filebasement/internal/engine"
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/config"
+	"github.com/dwyschka/filebasement/internal/engine"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // Protocol versions this server speaks, newest first.

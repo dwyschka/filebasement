@@ -48,7 +48,7 @@ docker run -d --name filebasement \
   -p 8080:8080 \
   -v ./data:/data \
   -v /srv/data:/srv/data \
-  ghcr.io/filebasement/filebasement:latest
+  ghcr.io/dwyschka/filebasement:latest
 ```
 
 Open <http://localhost:8080> and create the first administrator. To skip the wizard,
@@ -61,7 +61,7 @@ after chowning `/data`, so mounted sync paths keep the ownership you expect:
 docker run -d --name filebasement -p 8080:8080 \
   -e PUID=1000 -e PGID=1000 \
   -v ./data:/data -v /srv/data:/srv/data \
-  ghcr.io/filebasement/filebasement:latest
+  ghcr.io/dwyschka/filebasement:latest
 ```
 
 With Compose:

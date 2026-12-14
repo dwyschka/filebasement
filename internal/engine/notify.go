@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // notifier consumes finished runs and fans them out to channels and webhooks.

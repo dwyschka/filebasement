@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/filebasement/filebasement/internal/store"
+	"github.com/dwyschka/filebasement/internal/store"
 )
 
 // scheduler fires the cron schedules. It wakes up every 20 seconds and asks
