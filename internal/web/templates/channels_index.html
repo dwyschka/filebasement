@@ -1,0 +1,133 @@
+{{define "channel-fields"}}
+<div class="form-grid">
+    <div class="field">
+        <label>Name</label>
+        <input class="input" name="name" value="{{.Name}}" required placeholder="Ops Slack">
+    </div>
+    <div class="field">
+        <label>Type</label>
+        <select class="select" name="type">
+            {{$current := .Type}}
+            {{range .Types}}<option value="{{.Value}}" {{if eq .Value $current}}selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+    </div>
+    <div class="field full">
+        <label>URL</label>
+        <input class="input mono" name="url" value="{{.URL}}" placeholder="https://hooks.slack.com/services/…">
+        <span class="hint">Used by webhook, Slack, Discord, Gotify and ntfy.</span>
+    </div>
+    <div class="field">
+        <label>Credential / token</label>
+        <input class="input" name="secret" type="password" autocomplete="new-password" placeholder="{{if .HasSecret}}A credential is stored{{else}}Optional{{end}}">
+        <span class="hint">Gotify app token, ntfy token or Telegram bot token. Stored encrypted.</span>
+    </div>
+    <div class="field">
+        <label>Telegram chat id</label>
+        <input class="input mono" name="chat_id" value="{{.ChatID}}" placeholder="-1001234567890">
+    </div>
+    <div class="field">
+        <label>Email recipient</label>
+        <input class="input" name="recipient" type="email" value="{{.Recipient}}" placeholder="ops@example.com">
+        <span class="hint">Uses the SMTP relay from Configuration → Application.</span>
+    </div>
+    <div class="field">
+        <label>Priority (Gotify)</label>
+        <input class="input" name="priority" type="number" min="0" max="10" value="{{.Priority}}">
+    </div>
+    <label class="check">
+        <input type="checkbox" name="enabled" value="1" {{if .Enabled}}checked{{end}}>
+        <span>Enabled<small>Disabled channels are skipped.</small></span>
+    </label>
+    {{if .HasSecret}}
+    <label class="check">
+        <input type="checkbox" name="clear_secret" value="1">
+        <span>Remove the stored credential</span>
+    </label>
+    {{end}}
+</div>
+{{end}}
+
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Notifications</h1>
+        <p class="page-subtitle">Where run results go: chat, mail or any HTTP endpoint. Select which channels a sync job uses on the job itself.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="channel-new">{{icon "plus"}} New channel</button>
+    </div>
+</div>
+
+<div class="card">
+    {{if .Channels}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Channel</th><th>Type</th><th>Target</th><th class="num">Jobs</th><th>Status</th><th class="actions"></th></tr></thead>
+            <tbody>
+            {{range .Channels}}
+                <tr>
+                    <td><strong>{{.Name}}</strong></td>
+                    <td><span class="badge badge-outline">{{.Type}}</span></td>
+                    <td class="mono tiny">
+                        {{if .Config.URL}}{{truncate .Config.URL 48}}{{end}}
+                        {{if .Config.ChatID}}chat {{.Config.ChatID}}{{end}}
+                        {{if .Config.Recipient}}{{.Config.Recipient}}{{end}}
+                        {{if .Config.Secret}}<span class="badge badge-outline">credential set</span>{{end}}
+                    </td>
+                    <td class="num">{{index $.Usage .ID}}</td>
+                    <td>{{if .Enabled}}<span class="badge badge-success"><i class="dot"></i>Enabled</span>{{else}}<span class="badge badge-outline">Off</span>{{end}}</td>
+                    <td class="actions">
+                        <div class="flex gap-1" style="justify-content:flex-end;">
+                            <form method="post" action="/configuration/notifications/{{.ID}}/test" class="inline-form">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-ghost" type="submit" title="Send a test message">{{icon "bolt"}}</button>
+                            </form>
+                            <button class="btn btn-xs btn-ghost" type="button" data-open-modal="channel-{{.ID}}" title="Edit">{{icon "pencil"}}</button>
+                            <form method="post" action="/configuration/notifications/{{.ID}}/delete" class="inline-form" data-confirm="Delete the channel {{.Name}}?">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-ghost" type="submit" style="color:var(--error);" title="Delete">{{icon "trash"}}</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{template "empty" (dict "icon" "bell" "title" "No notification channels" "hint" "Add Slack, Discord, Telegram, Gotify, ntfy, email or a plain webhook.")}}
+    {{end}}
+</div>
+
+<dialog class="modal" id="channel-new">
+    <div class="modal-box">
+        <div class="modal-title">New notification channel</div>
+        <div class="modal-subtitle">Only the fields that match the type are used.</div>
+        <form method="post" action="/configuration/notifications">
+            {{template "csrf" .CSRF}}
+            {{template "channel-fields" (dict "Name" "" "Type" "webhook" "URL" "" "ChatID" "" "Recipient" "" "Priority" 5 "HasSecret" false "Enabled" true "Types" .Types)}}
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "plus"}} Create channel</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+{{range .Channels}}
+<dialog class="modal" id="channel-{{.ID}}">
+    <div class="modal-box">
+        <div class="modal-title">Edit {{.Name}}</div>
+        <div class="modal-subtitle">Leave the credential empty to keep the stored one.</div>
+        <form method="post" action="/configuration/notifications/{{.ID}}">
+            {{template "csrf" $.CSRF}}
+            {{template "channel-fields" (dict "Name" .Name "Type" .Type "URL" .Config.URL "ChatID" .Config.ChatID "Recipient" .Config.Recipient "Priority" .Config.Priority "HasSecret" (ne .Config.Secret "") "Enabled" .Enabled "Types" $.Types)}}
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "check"}} Save channel</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{{end}}
+{{end}}

@@ -1,0 +1,19 @@
+# build output
+/bin/
+/filebasement
+dist/
+
+# local data (database, keys, logs)
+/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+app.key
+
+# env
+.env
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/

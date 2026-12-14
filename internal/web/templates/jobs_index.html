@@ -1,0 +1,100 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Sync Jobs</h1>
+        <p class="page-subtitle">Preconfigured rsync transfers. Each one can be started manually, on a schedule or through its own webhook.</p>
+    </div>
+    <div class="page-actions">
+        {{if .User.Role.CanWrite}}<a class="btn btn-primary" href="/jobs/new">{{icon "plus"}} New sync job</a>{{end}}
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" action="/jobs" class="flex wrap items-center gap-2" style="margin-bottom:1rem;">
+        <div class="input" style="display:flex;align-items:center;gap:0.45rem;max-width:22rem;flex:1 1 14rem;">
+            {{icon "search"}}
+            <input name="search" value="{{.Search}}" placeholder="Search name, path or description" style="border:0;background:transparent;padding:0;width:100%;outline:none;color:inherit;">
+        </div>
+        <select class="select" name="state" data-auto-submit style="max-width:12rem;">
+            <option value="all" {{if eq .State "all"}}selected{{end}}>All ({{index .Counts "all"}})</option>
+            <option value="enabled" {{if eq .State "enabled"}}selected{{end}}>Enabled ({{index .Counts "enabled"}})</option>
+            <option value="disabled" {{if eq .State "disabled"}}selected{{end}}>Paused ({{index .Counts "disabled"}})</option>
+            <option value="failing" {{if eq .State "failing"}}selected{{end}}>Failing ({{index .Counts "failing"}})</option>
+        </select>
+        <button class="btn btn-outline btn-sm" type="submit">{{icon "filter"}} Filter</button>
+        {{if or .Search (ne .State "all")}}<a class="btn btn-ghost btn-sm" href="/jobs">Reset</a>{{end}}
+    </form>
+
+    {{if .Jobs}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Job</th>
+                    <th>Transfer</th>
+                    <th>Schedules</th>
+                    <th>Last run</th>
+                    <th>State</th>
+                    <th class="actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {{range .Jobs}}
+                <tr>
+                    <td>
+                        <div class="cell-title">
+                            <a href="/jobs/{{.ID}}"><strong>{{.Name}}</strong></a>
+                            {{if .Description}}<span class="muted tiny">{{truncate .Description 80}}</span>{{end}}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="cell-title">
+                            <span class="mono tiny">{{.SourceLabel}}</span>
+                            <span class="mono tiny muted">→ {{.DestinationLabel}}</span>
+                        </div>
+                    </td>
+                    <td>
+                        {{if .SchedulesCount}}<span class="badge badge-outline">{{icon "calendar"}} {{.SchedulesCount}}</span>{{else}}<span class="muted tiny">—</span>{{end}}
+                    </td>
+                    <td>
+                        {{if .LastRunStatus}}
+                        <div class="flex items-center gap-1 wrap">
+                            {{template "status-badge" .LastRunStatus}}
+                            <span class="tiny muted nowrap">{{ago .LastRunAt}}</span>
+                        </div>
+                        {{else}}<span class="muted tiny">never</span>{{end}}
+                    </td>
+                    <td>
+                        {{if $.User.Role.CanWrite}}
+                        <form method="post" action="/jobs/{{.ID}}/toggle" class="inline-form">
+                            {{template "csrf" $.CSRF}}
+                            <button type="submit" class="badge {{if .Enabled}}badge-success{{else}}badge-outline{{end}}" title="Toggle this job">
+                                <i class="dot"></i>{{if .Enabled}}Enabled{{else}}Paused{{end}}
+                            </button>
+                        </form>
+                        {{else}}
+                        <span class="badge {{if .Enabled}}badge-success{{else}}badge-outline{{end}}"><i class="dot"></i>{{if .Enabled}}Enabled{{else}}Paused{{end}}</span>
+                        {{end}}
+                    </td>
+                    <td class="actions">
+                        <div class="flex items-center gap-1" style="justify-content:flex-end;">
+                            {{if $.User.Role.CanWrite}}
+                            <form method="post" action="/jobs/{{.ID}}/run" class="inline-form">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-outline" type="submit" {{if not .Enabled}}disabled{{end}} title="Start this sync now">{{icon "play"}} Run</button>
+                            </form>
+                            <a class="btn btn-xs btn-ghost" href="/jobs/{{.ID}}/edit" title="Edit">{{icon "pencil"}}</a>
+                            {{end}}
+                            <a class="btn btn-xs btn-ghost" href="/jobs/{{.ID}}" title="Open">{{icon "arrow-right"}}</a>
+                        </div>
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{template "empty" (dict "icon" "sync" "title" "No sync jobs yet" "hint" "Create a job to describe what rsync should copy, where it comes from and what happens afterwards.")}}
+    {{end}}
+</div>
+{{end}}

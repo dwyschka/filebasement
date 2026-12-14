@@ -1,0 +1,37 @@
+services:
+  filebasement:
+    image: ghcr.io/filebasement/filebasement:latest
+    # For a local build instead of the published image:
+    # build: .
+    container_name: filebasement
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      APP_NAME: Filebasement
+      # Public URL, used for the links in notifications.
+      APP_URL: http://localhost:8080
+      # Set to a base64 32-byte key to keep credentials readable across
+      # re-deploys; otherwise one is generated in /data/app.key.
+      # APP_KEY: ""
+      LOG_LEVEL: info
+      # Create the first administrator without the setup wizard:
+      # ADMIN_EMAIL: admin@example.com
+      # ADMIN_PASSWORD: change-me-please
+      # Drop privileges inside the container so /data and the mounted paths
+      # stay owned by your host user.
+      PUID: "1000"
+      PGID: "1000"
+      MAX_CONCURRENT_RUNS: "2"
+      SCHEDULER_ENABLED: "true"
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data
+      # Mount the paths your sync jobs use, so rsync can read and write them.
+      - /srv/data:/srv/data
+    # The container needs the same clock and DNS as the host for schedules.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

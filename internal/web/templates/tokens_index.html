@@ -1,0 +1,97 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">API Tokens</h1>
+        <p class="page-subtitle">Bearer tokens for the REST API. A token acts as the account that created it.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="token-new">{{icon "plus"}} New token</button>
+    </div>
+</div>
+
+{{if .NewToken}}
+<div class="card" style="border-color: color-mix(in srgb, var(--success) 45%, transparent);">
+    <div class="card-header">
+        <div class="grow">
+            <div class="card-title">{{icon "key"}} Copy your token now</div>
+            <div class="card-subtitle">It is stored hashed and cannot be shown again.</div>
+        </div>
+    </div>
+    <div class="copy-field">
+        <input class="input mono" id="new-token" value="{{.NewToken}}" readonly>
+        <button class="btn btn-outline btn-sm" type="button" data-copy-target="#new-token" data-copy-label="Copy">Copy</button>
+    </div>
+    <pre class="log mt-3" style="max-height:8rem;">curl -H "Authorization: Bearer {{.NewToken}}" {{"{{"}}BASE_URL{{"}}"}}/api/v1/jobs</pre>
+</div>
+{{end}}
+
+<div class="card">
+    {{if .Tokens}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Token</th><th>Owner</th><th>Created</th><th>Last used</th><th>Expires</th><th class="actions"></th></tr></thead>
+            <tbody>
+            {{range .Tokens}}
+                <tr>
+                    <td><div class="cell-title"><strong>{{.Name}}</strong><span class="mono tiny muted">{{.Prefix}}…</span></div></td>
+                    <td class="tiny">{{.UserName}}<div class="muted">{{.UserEmail}}</div></td>
+                    <td class="tiny muted nowrap">{{fmtDate .CreatedAt}}</td>
+                    <td class="tiny muted nowrap">{{if .LastUsedAt}}{{ago .LastUsedAt}}{{else}}never{{end}}</td>
+                    <td class="tiny muted nowrap">{{if .ExpiresAt}}{{fmtDate .ExpiresAt}}{{else}}never{{end}}</td>
+                    <td class="actions">
+                        <form method="post" action="/configuration/tokens/{{.ID}}/delete" class="inline-form" data-confirm="Revoke the token {{.Name}}?">
+                            {{template "csrf" $.CSRF}}
+                            <button class="btn btn-xs btn-ghost" type="submit" style="color:var(--error);" title="Revoke">{{icon "trash"}}</button>
+                        </form>
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{template "empty" (dict "icon" "key" "title" "No tokens" "hint" "Create one to drive runs from CI or a script.")}}
+    {{end}}
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="grow"><div class="card-title">Endpoints</div><div class="card-subtitle">Everything accepts and returns JSON.</div></div></div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><span class="badge badge-success">GET</span></td><td class="mono">/api/v1/jobs</td><td>List sync jobs with their last run</td></tr>
+                <tr><td><span class="badge badge-success">GET</span></td><td class="mono">/api/v1/jobs/{id}</td><td>One job including its schedules</td></tr>
+                <tr><td><span class="badge badge-warning">POST</span></td><td class="mono">/api/v1/jobs/{id}/run</td><td>Start a run (<span class="mono">{"dry_run": true}</span> optional)</td></tr>
+                <tr><td><span class="badge badge-success">GET</span></td><td class="mono">/api/v1/runs</td><td>List runs (filters: job, status, limit, offset)</td></tr>
+                <tr><td><span class="badge badge-success">GET</span></td><td class="mono">/api/v1/runs/{id}</td><td>One run including its log</td></tr>
+                <tr><td><span class="badge badge-warning">POST</span></td><td class="mono">/api/webhooks/{token}</td><td>Per-job trigger, no token needed beyond the URL</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<dialog class="modal" id="token-new">
+    <div class="modal-box">
+        <div class="modal-title">New API token</div>
+        <div class="modal-subtitle">The token inherits your role.</div>
+        <form method="post" action="/configuration/tokens" class="stack">
+            {{template "csrf" .CSRF}}
+            <div class="field"><label>Name</label><input class="input" name="name" required placeholder="CI deploy"></div>
+            <div class="field">
+                <label>Expires after</label>
+                <select class="select" name="expires_days">
+                    <option value="0">Never</option>
+                    <option value="30">30 days</option>
+                    <option value="90" selected>90 days</option>
+                    <option value="365">1 year</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "key"}} Create token</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{{end}}

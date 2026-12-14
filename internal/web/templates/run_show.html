@@ -1,0 +1,76 @@
+{{define "content"}}
+<div class="page-header" {{if or (eq .Run.Status "running") (eq .Run.Status "queued")}}data-poll-url="/runs/{{.Run.ID}}/status.json"{{end}}>
+    <div class="grow">
+        <div class="breadcrumbs"><a href="/runs">Runs</a>{{icon "chevron-right"}}<span>#{{.Run.ID}}</span></div>
+        <h1 class="page-title">
+            Run #{{.Run.ID}}
+            <span class="badge {{statusClass .Run.Status}}" data-run-status>{{if or (eq .Run.Status "running") (eq .Run.Status "queued")}}<i class="dot pulse"></i>{{end}}{{statusLabel .Run.Status}}</span>
+            {{if .Run.DryRun}}<span class="badge badge-warning">Dry run</span>{{end}}
+        </h1>
+        <p class="page-subtitle" data-run-meta>
+            {{if .Run.StartedAt}}Started {{ago .Run.StartedAt}}{{end}}
+            {{if .Run.FinishedAt}} · took {{fmtDur .Run.Duration}} · {{fmtBytes .Run.BytesTransferred}} · {{fmtNum .Run.FilesTransferred}} files{{end}}
+        </p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline" href="/jobs/{{.Run.SyncJobID}}">{{icon "sync"}} Open job</a>
+        <a class="btn btn-outline" href="/runs/{{.Run.ID}}/log">{{icon "download"}} Download log</a>
+        {{if and .CanCancel .User.Role.CanWrite}}
+        <form method="post" action="/runs/{{.Run.ID}}/cancel" class="inline-form" data-confirm="Cancel this run?">
+            {{template "csrf" .CSRF}}
+            <button class="btn btn-danger" type="submit">{{icon "x"}} Cancel run</button>
+        </form>
+        {{end}}
+    </div>
+</div>
+
+<div class="split">
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Output</div>
+                <div class="card-subtitle">Streamed from rsync while the run is in flight.</div>
+            </div>
+        </div>
+        <pre class="log" data-run-log>{{.Run.Log}}</pre>
+    </div>
+
+    <div class="grid" style="gap:1.25rem;">
+        <div class="card">
+            <div class="card-header">
+                <div class="grow"><div class="card-title">Run details</div></div>
+            </div>
+            <dl class="kv">
+                <dt>Job</dt>
+                <dd><a href="/jobs/{{.Run.SyncJobID}}" style="font-weight:600;">{{.Run.JobName}}</a></dd>
+                <dt>Trigger</dt>
+                <dd>{{template "run-source" .Run.Trigger}}{{if .Run.TriggeredByLabel}} <span class="tiny muted">{{.Run.TriggeredByLabel}}</span>{{end}}</dd>
+                <dt>Queued</dt>
+                <dd class="tiny">{{fmtTime .Run.QueuedAt}}</dd>
+                <dt>Started</dt>
+                <dd class="tiny">{{fmtTime .Run.StartedAt}}</dd>
+                <dt>Finished</dt>
+                <dd class="tiny">{{fmtTime .Run.FinishedAt}}</dd>
+                <dt>Duration</dt>
+                <dd>{{fmtDur .Run.Duration}}</dd>
+                <dt>Exit code</dt>
+                <dd>{{if .Run.ExitCode}}{{.Run.ExitCode}}{{else}}<span class="muted">—</span>{{end}}</dd>
+                <dt>Files</dt>
+                <dd>{{fmtNum .Run.FilesTransferred}}</dd>
+                <dt>Transferred</dt>
+                <dd>{{fmtBytes .Run.BytesTransferred}}</dd>
+            </dl>
+            {{if .Run.ErrorMessage}}
+            <div class="alert alert-error mt-3">{{icon "alert"}}<span>{{.Run.ErrorMessage}}</span></div>
+            {{end}}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="grow"><div class="card-title">Command</div></div>
+            </div>
+            <div class="log" style="max-height:9rem;">{{.Run.Command}}</div>
+        </div>
+    </div>
+</div>
+{{end}}

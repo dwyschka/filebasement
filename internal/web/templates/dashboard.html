@@ -1,0 +1,143 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Health of your rsync transfers: what ran, what moved and what needs attention.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline" href="/runs">{{icon "history"}} All runs</a>
+        {{if .User.Role.CanWrite}}<a class="btn btn-primary" href="/jobs/new">{{icon "plus"}} New sync job</a>{{end}}
+    </div>
+</div>
+
+<div class="grid grid-3">
+    <div class="card">
+        <div class="stat">
+            <span class="stat-label">{{icon "sync"}} Sync jobs</span>
+            <span class="stat-value">{{len .Jobs}}</span>
+            <span class="stat-hint">{{.JobsEnabled}} enabled · {{sub (len .Jobs) .JobsEnabled}} paused</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat">
+            <span class="stat-label">{{icon "history"}} Runs (24 h)</span>
+            <span class="stat-value">{{.Counters.Last24h}}</span>
+            <span class="stat-hint">{{.Counters.Success24h}} succeeded · {{.Counters.Failed24h}} failed</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat">
+            <span class="stat-label">{{icon "check"}} Success rate</span>
+            <span class="stat-value">{{.Counters.SuccessRate}}%</span>
+            <span class="stat-hint">{{.Counters.Success}} ok · {{.Counters.Failed}} failed overall</span>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat">
+            <span class="stat-label">{{icon "download"}} Transferred (24 h)</span>
+            <span class="stat-value">{{fmtBytes .Counters.Bytes24h}}</span>
+            <span class="stat-hint">{{fmtNum .Counters.Files24h}} files · {{fmtBytes .Counters.BytesTotal}} total</span>
+        </div>
+    </div>
+</div>
+
+<div class="split">
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Latest runs</div>
+                <div class="card-subtitle">The most recent executions across every sync job.</div>
+            </div>
+            <div class="card-actions">
+                {{if .Counters.Running}}<span class="badge badge-info"><i class="dot pulse"></i>{{.Counters.Running}} running</span>{{end}}
+                {{if .Counters.Queued}}<span class="badge badge-warning">{{.Counters.Queued}} queued</span>{{end}}
+            </div>
+        </div>
+        {{if .RecentRuns}}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Status</th><th>Job</th><th>Trigger</th><th class="num">Files</th><th class="num">Size</th><th>Took</th><th>When</th></tr>
+                </thead>
+                <tbody>
+                {{range .RecentRuns}}
+                    <tr>
+                        <td>{{template "status-badge" .Status}}</td>
+                        <td><a href="/runs/{{.ID}}" style="font-weight:600;">{{.JobName}}</a><div class="tiny muted">#{{.ID}}</div></td>
+                        <td>{{template "run-source" .Trigger}}</td>
+                        <td class="num">{{fmtNum .FilesTransferred}}</td>
+                        <td class="num">{{fmtBytes .BytesTransferred}}</td>
+                        <td class="nowrap">{{fmtDur .Duration}}</td>
+                        <td class="nowrap muted tiny">{{ago .QueuedAt}}</td>
+                    </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        {{template "empty" (dict "icon" "history" "title" "No runs yet" "hint" "Start a sync job to see its runs here.")}}
+        {{end}}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Activity</div>
+                <div class="card-subtitle">Runs per day, last 14 days.</div>
+            </div>
+        </div>
+        <div class="bar-chart">
+            {{range .Activity}}
+            <div class="bar" title="{{.Day}}: {{.Success}} ok, {{.Failed}} failed, {{fmtBytes .Bytes}}">
+                <span class="ko" style="height: {{barPct (i64 .Failed) $.MaxActivity}}%"></span>
+                <span class="ok" style="height: {{barPct (i64 .Success) $.MaxActivity}}%"></span>
+            </div>
+            {{end}}
+        </div>
+        <div class="bar-chart-labels">
+            {{range .Activity}}<span>{{slice .Day 8 10}}</span>{{end}}
+        </div>
+        <hr class="hr">
+        <div class="section-title">Jobs at a glance</div>
+        {{if .Jobs}}
+        <div class="stack">
+            {{range .Jobs}}
+            <a href="/jobs/{{.ID}}" class="flex items-center gap-2" style="justify-content:space-between;">
+                <span class="mono tiny" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{.Name}}</span>
+                {{if .LastRunStatus}}{{template "status-badge" .LastRunStatus}}{{else}}<span class="badge badge-outline">Never run</span>{{end}}
+            </a>
+            {{end}}
+        </div>
+        {{else}}
+        <p class="muted tiny">No sync jobs configured yet.</p>
+        {{end}}
+    </div>
+</div>
+
+{{if .Audit}}
+<div class="card">
+    <div class="card-header">
+        <div class="grow">
+            <div class="card-title">Recent activity</div>
+            <div class="card-subtitle">Who changed what, newest first.</div>
+        </div>
+        <div class="card-actions"><a class="btn btn-ghost btn-sm" href="/configuration/audit">Open the log {{icon "arrow-right"}}</a></div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody>
+            {{range .Audit}}
+                <tr>
+                    <td class="nowrap muted tiny">{{ago .CreatedAt}}</td>
+                    <td class="nowrap">{{if .UserName}}{{.UserName}}{{else}}<span class="muted">{{.Actor}}</span>{{end}}</td>
+                    <td><span class="badge badge-outline mono">{{.Action}}</span></td>
+                    <td>{{.Summary}}</td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{end}}
+{{end}}

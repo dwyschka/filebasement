@@ -1,0 +1,218 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <div class="breadcrumbs"><a href="/jobs">Sync Jobs</a>{{icon "chevron-right"}}<span>{{.Job.Name}}</span></div>
+        <h1 class="page-title">
+            {{.Job.Name}}
+            {{if .Job.Enabled}}<span class="badge badge-success"><i class="dot"></i>Enabled</span>{{else}}<span class="badge badge-outline">Paused</span>{{end}}
+            {{if .Job.DryRun}}<span class="badge badge-warning">Dry run</span>{{end}}
+        </h1>
+        {{if .Job.Description}}<p class="page-subtitle">{{.Job.Description}}</p>{{end}}
+    </div>
+    <div class="page-actions">
+        {{if .User.Role.CanWrite}}
+        <form method="post" action="/jobs/{{.Job.ID}}/run" class="inline-form">
+            {{template "csrf" .CSRF}}
+            <button class="btn btn-primary" type="submit" {{if not .Job.Enabled}}disabled{{end}}>{{icon "play"}} Run now</button>
+        </form>
+        <form method="post" action="/jobs/{{.Job.ID}}/run" class="inline-form">
+            {{template "csrf" .CSRF}}
+            <input type="hidden" name="dry_run" value="1">
+            <button class="btn btn-outline" type="submit" {{if not .Job.Enabled}}disabled{{end}} title="Simulate without changing anything">{{icon "eye"}} Dry run</button>
+        </form>
+        <a class="btn btn-outline" href="/jobs/{{.Job.ID}}/edit">{{icon "pencil"}} Edit</a>
+        <details class="dropdown">
+            <summary class="btn btn-ghost btn-circle" aria-label="More actions">{{icon "dots"}}</summary>
+            <div class="dropdown-menu">
+                <form method="post" action="/jobs/{{.Job.ID}}/toggle">
+                    {{template "csrf" $.CSRF}}
+                    <button type="submit">{{icon "pause"}} {{if .Job.Enabled}}Pause job{{else}}Enable job{{end}}</button>
+                </form>
+                <form method="post" action="/jobs/{{.Job.ID}}/token">
+                    {{template "csrf" $.CSRF}}
+                    <button type="submit">{{icon "refresh"}} Rotate webhook token</button>
+                </form>
+                <div class="divider"></div>
+                <form method="post" action="/jobs/{{.Job.ID}}/delete" data-confirm="Delete &quot;{{.Job.Name}}&quot; with its schedules and run history?">
+                    {{template "csrf" $.CSRF}}
+                    <button type="submit" style="color:var(--error);">{{icon "trash"}} Delete job</button>
+                </form>
+            </div>
+        </details>
+        {{end}}
+    </div>
+</div>
+
+<div class="split">
+    <div class="grid" style="gap:1.25rem;">
+        <div class="card">
+            <div class="card-header">
+                <div class="grow">
+                    <div class="card-title">Transfer</div>
+                    <div class="card-subtitle">{{.Job.ModeLabel}} · {{if .Job.Archive}}archive{{else}}no archive{{end}}{{if .Job.Compress}} · compress{{end}}{{if .Job.DeleteExtra}} · delete extra{{end}}{{if .Job.Checksum}} · checksum{{end}}</div>
+                </div>
+            </div>
+            <dl class="kv">
+                <dt>Source</dt>
+                <dd class="mono">
+                    {{if eq .Job.SourceType "remote"}}<span class="badge badge-outline">{{icon "server"}} remote</span>{{else}}<span class="badge badge-outline">{{icon "folder"}} local</span>{{end}}
+                    {{.Job.SourceLabel}}
+                </dd>
+                <dt>Destination</dt>
+                <dd class="mono">
+                    {{if eq .Job.DestinationType "remote"}}<span class="badge badge-outline">{{icon "server"}} remote</span>{{else}}<span class="badge badge-outline">{{icon "folder"}} local</span>{{end}}
+                    {{.Job.DestinationLabel}}
+                </dd>
+                <dt>Bandwidth</dt>
+                <dd>{{if .Job.BandwidthLimitKB}}{{fmtNum .Job.BandwidthLimitKB}} KiB/s{{else}}unlimited{{end}}</dd>
+                <dt>Excludes</dt>
+                <dd>{{if .Job.ExcludePatterns}}<span class="mono tiny">{{.Job.ExcludePatterns}}</span>{{else}}<span class="muted">none</span>{{end}}</dd>
+                <dt>Extra args</dt>
+                <dd>{{if .Job.ExtraArgs}}<span class="mono tiny">{{.Job.ExtraArgs}}</span>{{else}}<span class="muted">none</span>{{end}}</dd>
+                <dt>Created</dt>
+                <dd class="tiny">{{fmtTime .Job.CreatedAt}}{{if .Job.CreatedByName}} by {{.Job.CreatedByName}}{{end}}</dd>
+            </dl>
+            {{if .Preview}}
+            <hr class="hr">
+            <div class="section-title">Command</div>
+            <div class="log" style="max-height:7rem;">{{.Preview}}</div>
+            {{end}}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="grow">
+                    <div class="card-title">Recent runs</div>
+                    <div class="card-subtitle">The last twelve executions of this job.</div>
+                </div>
+                <div class="card-actions"><a class="btn btn-ghost btn-sm" href="/runs?job={{.Job.ID}}">All runs {{icon "arrow-right"}}</a></div>
+            </div>
+            {{if .Runs}}
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Status</th><th>Trigger</th><th class="num">Files</th><th class="num">Size</th><th>Took</th><th>When</th><th></th></tr></thead>
+                    <tbody>
+                    {{range .Runs}}
+                        <tr>
+                            <td>{{template "status-badge" .Status}}</td>
+                            <td>{{template "run-source" .Trigger}}</td>
+                            <td class="num">{{fmtNum .FilesTransferred}}</td>
+                            <td class="num">{{fmtBytes .BytesTransferred}}</td>
+                            <td class="nowrap">{{fmtDur .Duration}}</td>
+                            <td class="nowrap muted tiny">{{ago .QueuedAt}}</td>
+                            <td class="actions"><a class="btn btn-xs btn-ghost" href="/runs/{{.ID}}" title="Open run">{{icon "arrow-right"}}</a></td>
+                        </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            {{template "empty" (dict "icon" "history" "title" "This job has not run yet" "hint" "Use Run now, add a schedule or call the webhook.")}}
+            {{end}}
+        </div>
+    </div>
+
+    <div class="grid" style="gap:1.25rem;">
+        <div class="card">
+            <div class="card-header">
+                <div class="grow">
+                    <div class="card-title">Schedules</div>
+                    <div class="card-subtitle">Standard five-field cron, evaluated in the server's timezone.</div>
+                </div>
+            </div>
+            {{if .Schedules}}
+            <div class="stack">
+                {{range .Schedules}}
+                <div style="border:1px solid var(--base-300);border-radius:var(--radius-field);padding:0.6rem 0.7rem;">
+                    <div class="flex items-center gap-2" style="justify-content:space-between;">
+                        <div class="cell-title">
+                            <strong>{{.Name}}</strong>
+                            <span class="mono tiny muted">{{.Cron}}{{if cronDesc .Cron}} · {{cronDesc .Cron}}{{end}}</span>
+                        </div>
+                        {{if .Enabled}}<span class="badge badge-success">On</span>{{else}}<span class="badge badge-outline">Off</span>{{end}}
+                    </div>
+                    <div class="tiny muted mt-1">
+                        Next {{cronNext .Cron}} · last {{if .LastRunAt}}{{ago .LastRunAt}}{{else}}never{{end}}
+                    </div>
+                    {{if $.User.Role.CanWrite}}
+                    <form method="post" action="/jobs/{{$.Job.ID}}/schedules/{{.ID}}" class="flex items-center gap-1 mt-2">
+                        {{template "csrf" $.CSRF}}
+                        <input class="input mono" name="cron" value="{{.Cron}}" style="height:1.9rem;font-size:0.75rem;">
+                        <input type="hidden" name="name" value="{{.Name}}">
+                        <input type="hidden" name="enabled" value="{{if .Enabled}}1{{end}}">
+                        <button class="btn btn-xs btn-outline" type="submit" title="Save cron">{{icon "check"}}</button>
+                    </form>
+                    <div class="flex gap-1 mt-1">
+                        <form method="post" action="/jobs/{{$.Job.ID}}/schedules/{{.ID}}">
+                            {{template "csrf" $.CSRF}}
+                            <input type="hidden" name="cron" value="{{.Cron}}">
+                            <input type="hidden" name="name" value="{{.Name}}">
+                            {{if .Enabled}}<button class="btn btn-xs btn-ghost" type="submit">{{icon "pause"}} Pause</button>
+                            {{else}}<input type="hidden" name="enabled" value="1"><button class="btn btn-xs btn-ghost" type="submit">{{icon "play"}} Resume</button>{{end}}
+                        </form>
+                        <form method="post" action="/jobs/{{$.Job.ID}}/schedules/{{.ID}}/delete" data-confirm="Delete this schedule?">
+                            {{template "csrf" $.CSRF}}
+                            <button class="btn btn-xs btn-ghost" type="submit" style="color:var(--error);">{{icon "trash"}}</button>
+                        </form>
+                    </div>
+                </div>
+                {{end}}
+                {{end}}
+            </div>
+            {{else}}
+            <p class="muted tiny">No schedule yet — the job only runs when you start it or its webhook is called.</p>
+            {{end}}
+
+            {{if .User.Role.CanWrite}}
+            <hr class="hr">
+            <form method="post" action="/jobs/{{.Job.ID}}/schedules" class="stack">
+                {{template "csrf" .CSRF}}
+                <div class="field">
+                    <label for="schedule_name">Add a schedule</label>
+                    <input class="input" id="schedule_name" name="name" placeholder="Nightly mirror" value="Nightly">
+                </div>
+                <div class="field">
+                    <input class="input mono" name="cron" placeholder="0 3 * * *" value="0 3 * * *">
+                    <span class="hint">min hour day-of-month month day-of-week</span>
+                </div>
+                <button class="btn btn-outline btn-sm" type="submit">{{icon "plus"}} Add schedule</button>
+            </form>
+            {{end}}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="grow">
+                    <div class="card-title">Webhook trigger</div>
+                    <div class="card-subtitle">POST to this URL to start the job — no session needed.</div>
+                </div>
+            </div>
+            <div class="copy-field">
+                <input class="input mono" id="webhook-url" value="{{.WebhookURL}}" readonly>
+                <button class="btn btn-outline btn-sm" type="button" data-copy-target="#webhook-url" data-copy-label="Copy">Copy</button>
+            </div>
+            <p class="tiny muted mt-2">Send <span class="mono">{"dry_run": true}</span> as JSON to simulate. Rotate the token if it leaks.</p>
+            <div class="alert alert-info mt-3">{{icon "info"}}<span>Signed events (run started / succeeded / failed) are sent to the webhooks under Configuration → Webhooks.</span></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="grow">
+                    <div class="card-title">Notifications</div>
+                    <div class="card-subtitle">
+                        {{if eq .Job.NotificationTrigger "always"}}After every run{{else if eq .Job.NotificationTrigger "never"}}Disabled{{else}}On failure{{end}}
+                        · {{if eq .Job.NotificationSelection "all"}}every enabled channel{{else}}selected channels{{end}}
+                    </div>
+                </div>
+            </div>
+            {{if .Job.Channels}}
+            <div class="inline-list">
+                {{range .Job.Channels}}<span class="badge badge-outline">{{icon "bell"}} {{.Name}}</span>{{end}}
+            </div>
+            {{else}}
+            <p class="muted tiny">{{if eq .Job.NotificationSelection "all"}}All enabled channels are used.{{else}}No channel selected.{{end}}</p>
+            {{end}}
+        </div>
+    </div>
+</div>
+{{end}}

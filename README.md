@@ -1,0 +1,210 @@
+# Filebasement
+
+A self-hosted **management UI for rsync**: describe your transfers once, then start
+them by hand, on a cron schedule, through a per-job webhook or through the REST API —
+with live logs, run history, notifications and an activity log that records which
+account did what.
+
+One static Go binary. SQLite underneath. No Node, no PHP, no external database.
+
+```
+┌────────────┐   rsync over ssh   ┌──────────────┐
+│  remote A  │ ◀────────────────▶ │ Filebasement │
+└────────────┘   (pull / push)    └──────┬───────┘
+                                         │
+                              SQLite · schedules · webhooks
+```
+
+## Features
+
+- **Sync jobs** — source and destination are either a local path or an SSH remote,
+  with archive/compress/checksum/delete, bandwidth limit, exclusion patterns and
+  extra rsync arguments. The exact command is previewed in the UI.
+- **Remotes** — reusable SSH endpoints (private key, password via `sshpass`, or the
+  ambient ssh agent). Credentials are sealed with AES-256-GCM.
+- **Three ways to start a run** — the button in the UI, cron schedules (several per
+  job) and `POST /api/webhooks/{token}`. Every run is queued and executed by a
+  worker pool with a configurable concurrency.
+- **Live logs** — rsync output streams into the run page while it is running, is
+  stored in the database and also written to `$DATA_DIR/logs/run-<id>.log`.
+- **History and dashboard** — success rate, transferred volume, 14-day activity
+  chart, latest runs, per-job last status.
+- **Notifications** — Slack, Discord, Telegram, Gotify, ntfy, email (SMTP) or a
+  generic webhook; per job you choose "always", "on failure" or "never".
+- **Outgoing webhooks** — HMAC-SHA256 signed JSON for `run.queued`, `run.started`,
+  `run.success`, `run.failed`.
+- **Users and roles** — `admin`, `operator`, `viewer`; session cookies, CSRF
+  protection, bcrypt hashes.
+- **Activity log** — every action stored with the account, IP and user agent:
+  sign-ins, job edits, triggers, cancellations, webhook and channel changes.
+- **REST API** — bearer tokens (stored hashed) for jobs, runs and triggers.
+
+## Quick start
+
+```bash
+docker run -d --name filebasement \
+  -p 8080:8080 \
+  -v ./data:/data \
+  -v /srv/data:/srv/data \
+  ghcr.io/filebasement/filebasement:latest
+```
+
+Open <http://localhost:8080> and create the first administrator. To skip the wizard,
+set `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+The container starts as root, then drops to `PUID:PGID` (default 0 = stay root)
+after chowning `/data`, so mounted sync paths keep the ownership you expect:
+
+```bash
+docker run -d --name filebasement -p 8080:8080 \
+  -e PUID=1000 -e PGID=1000 \
+  -v ./data:/data -v /srv/data:/srv/data \
+  ghcr.io/filebasement/filebasement:latest
+```
+
+With Compose:
+
+```bash
+cp .env.example .env    # optional
+docker compose up -d
+```
+
+From source:
+
+```bash
+make build            # bin/filebasement
+DATA_DIR=./data PORT=8080 ./bin/filebasement
+```
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_NAME` | `Filebasement` | Shown in the UI, in mails and in webhook payloads |
+| `APP_URL` | _(request host)_ | Base URL used in notification links |
+| `PORT` / `LISTEN_ADDR` | `8080` / `:8080` | HTTP listener |
+| `DATA_DIR` | `data` | Database, `app.key`, `known_hosts`, ssh keys, run logs |
+| `DB_PATH` | `$DATA_DIR/filebasement.sqlite` | SQLite file |
+| `APP_KEY` | generated | 32-byte key (base64/hex) that seals stored credentials |
+| `SESSION_TTL_HOURS` | `720` | Browser session lifetime |
+| `SECURE_COOKIES` | `false` | Set `true` behind HTTPS |
+| `RSYNC_BIN` / `SSH_BIN` / `SSHPASS_BIN` | `rsync` / `ssh` / `sshpass` | Binaries to call |
+| `MAX_CONCURRENT_RUNS` | `2` | Parallel rsync processes |
+| `SCHEDULER_ENABLED` | `true` | Run the cron scheduler inside this process |
+| `RUN_LOG_LIMIT_BYTES` | `524288` | Cap for the log kept in the database |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | Seed the first administrator |
+| `PUID` / `PGID` | `0` | In the container: drop to this uid/gid and chown `/data` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+
+Schedules are evaluated in the container's timezone (`TZ`).
+
+## Concepts
+
+| Entity | Meaning |
+| --- | --- |
+| **Remote** | SSH endpoint: host, port, user, credential, optional base path |
+| **Sync job** | One rsync transfer: source, destination, options, notification policy, webhook token |
+| **Schedule** | Cron expression attached to a job (five fields, e.g. `0 3 * * *`) |
+| **Run** | One execution: trigger, status, exit code, files, bytes, duration, log |
+| **Notification channel** | Where results are sent |
+| **Webhook** | Outbound signed HTTP call per event |
+| **Activity log** | Who did what, when, from which address |
+
+A job may have at most one **remote** side: `local → remote` (push),
+`remote → local` (pull) or `local → local`. Remote-to-remote transfers are rejected,
+because rsync would have to run ssh on the intermediate host.
+
+## Triggers
+
+Manual — the *Run now* button (or *Dry run* for a simulation).
+
+Schedule — add one or more cron expressions on the job page:
+
+```
+0 3 * * *      every night at 03:00
+*/15 * * * *   every 15 minutes
+0 4 * * 0      Sundays at 04:00
+```
+
+Webhook — every job owns an unguessable URL:
+
+```bash
+curl -X POST http://localhost:8080/api/webhooks/<token> \
+     -H 'Content-Type: application/json' -d '{"dry_run": true}'
+```
+
+REST API — with a token from *Configuration → API Tokens*:
+
+```bash
+curl -H "Authorization: Bearer fbt_…" http://localhost:8080/api/v1/jobs
+curl -X POST -H "Authorization: Bearer fbt_…" http://localhost:8080/api/v1/jobs/1/run
+curl -H "Authorization: Bearer fbt_…" "http://localhost:8080/api/v1/runs?status=failed&limit=5"
+```
+
+## How a run is executed
+
+1. The trigger creates a queued run and hands it to the worker pool.
+2. The engine builds the command, e.g.
+
+   ```
+   rsync --stats --out-format=%i %n%L --archive --compress --delete \
+         -e 'ssh -p 22 -o BatchMode=yes -o StrictHostKeyChecking=accept-new … -i /data/keys/…' \
+         backup@10.0.0.12:/var/www/shop/ /mnt/backup/shop/
+   ```
+
+   Arguments are passed as an argv array — no shell interpolation.
+3. stdout/stderr stream into the run log; progress is flushed to the database every
+   three seconds.
+4. The exit code and the `--stats` counters decide between success and failure; the
+   run is finished, logged and announced.
+5. Notifications and webhooks fire for the corresponding events.
+
+A run can be cancelled at any time; the worker then kills the rsync process group
+and records the run as cancelled.
+
+## Building the image
+
+`.github/workflows/build.yml` runs `go vet`, `go test -race` and builds a
+multi-arch (amd64/arm64) image, publishing it to GHCR on pushes to `main` and on
+tags (`v1.2.3` → `1.2.3`, `1.2`, `latest`).
+
+Locally:
+
+```bash
+make docker            # or: docker build -t filebasement .
+docker build --build-arg VERSION=$(git describe --tags) -t filebasement .
+```
+
+## Security notes
+
+- Passwords are bcrypt hashes; sessions are random 256-bit tokens stored hashed.
+- Stored SSH keys, passwords, SMTP and channel credentials are sealed with
+  AES-256-GCM using `APP_KEY`; a database dump alone does not reveal them.
+- The private key only touches disk (`$DATA_DIR/keys`, mode 600) while a run is in
+  flight, and is never passed through a shell.
+- Every state-changing form is protected by a session-bound CSRF token.
+- Put Filebasement behind TLS (reverse proxy) and set `SECURE_COOKIES=true`.
+
+## Development
+
+```bash
+make test      # go test -race ./...
+make vet
+make run       # local run with ./data
+```
+
+Layout:
+
+```
+main.go                     wiring, signals, seed admin
+internal/config             environment handling
+internal/crypt              sealing and token hashing
+internal/store              SQLite, migrations, queries
+internal/engine             queue, rsync execution, scheduler, notifications
+internal/rsync              argv building, stats parsing, log buffering
+internal/web                router, sessions, handlers, templates, static assets
+```
+
+## License
+
+MIT

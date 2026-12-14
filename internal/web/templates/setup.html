@@ -1,0 +1,28 @@
+{{define "content"}}
+<h1 class="auth-title">Create the administrator</h1>
+<p class="auth-subtitle">This is the first start of {{.App.Name}}. The account you create here manages the instance.</p>
+
+{{if .Error}}<div class="alert alert-error">{{icon "alert"}}<span>{{.Error}}</span></div>{{end}}
+
+<form method="post" action="/setup" class="stack mt-3">
+    {{template "csrf" .CSRF}}
+    <div class="field">
+        <label for="name">Name</label>
+        <input class="input" id="name" name="name" value="{{.Name}}" required autofocus autocomplete="name" placeholder="Jane Doe">
+    </div>
+    <div class="field">
+        <label for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" value="{{.Email}}" required autocomplete="username" placeholder="you@example.com">
+    </div>
+    <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        <span class="hint">At least 8 characters.</span>
+    </div>
+    <div class="field">
+        <label for="password_confirm">Repeat the password</label>
+        <input class="input" id="password_confirm" name="password_confirm" type="password" required minlength="8" autocomplete="new-password">
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%;">{{icon "shield"}} Create account</button>
+</form>
+{{end}}

@@ -1,0 +1,61 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Remotes</h1>
+        <p class="page-subtitle">SSH endpoints rsync may pull from or push to. Credentials are encrypted with the instance key before they are stored.</p>
+    </div>
+    <div class="page-actions">
+        {{if .User.Role.CanWrite}}<a class="btn btn-primary" href="/remotes/new">{{icon "plus"}} New remote</a>{{end}}
+    </div>
+</div>
+
+<div class="card">
+    {{if .Remotes}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Remote</th><th>Address</th><th>Auth</th><th>Base path</th><th class="num">Jobs</th><th>Added</th><th class="actions"></th></tr></thead>
+            <tbody>
+            {{range .Remotes}}
+                <tr>
+                    <td><div class="cell-title"><strong>{{.Name}}</strong>{{if .Description}}<span class="muted tiny">{{truncate .Description 70}}</span>{{end}}</div></td>
+                    <td class="mono tiny">{{.Address}}</td>
+                    <td><span class="badge badge-outline">{{.AuthLabel}}</span></td>
+                    <td class="mono tiny">{{if .Path}}{{.Path}}{{else}}<span class="muted">home</span>{{end}}</td>
+                    <td class="num">{{index $.Usage .ID}}</td>
+                    <td class="tiny muted nowrap">{{if .CreatedByName}}{{.CreatedByName}}{{else}}—{{end}}<br>{{fmtDate .CreatedAt}}</td>
+                    <td class="actions">
+                        {{if $.User.Role.CanWrite}}
+                        <div class="flex gap-1" style="justify-content:flex-end;">
+                            <a class="btn btn-xs btn-ghost" href="/remotes/{{.ID}}/edit" title="Edit">{{icon "pencil"}}</a>
+                            <form method="post" action="/remotes/{{.ID}}/delete" class="inline-form" data-confirm="Delete remote &quot;{{.Name}}&quot;?">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-ghost" type="submit" style="color:var(--error);" title="Delete">{{icon "trash"}}</button>
+                            </form>
+                        </div>
+                        {{end}}
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{template "empty" (dict "icon" "server" "title" "No remotes yet" "hint" "Add an SSH endpoint once, then reuse it in as many sync jobs as you like.")}}
+    {{end}}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="grow">
+            <div class="card-title">How the connection is made</div>
+            <div class="card-subtitle">Filebasement calls rsync with an ssh command built from the remote.</div>
+        </div>
+    </div>
+    <ol class="steps">
+        <li>A private key you paste is written to <span class="mono">$DATA_DIR/keys/</span> with mode 600 before each transfer.</li>
+        <li>Password authentication uses <span class="mono">sshpass</span>; the password is passed through the environment, never the command line.</li>
+        <li>Host keys are trusted on first use and stored in <span class="mono">$DATA_DIR/known_hosts</span>.</li>
+        <li>With the agent method, the ssh agent of the container user is used.</li>
+    </ol>
+</div>
+{{end}}

@@ -1,0 +1,179 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <div class="breadcrumbs"><a href="/jobs">Sync Jobs</a>{{icon "chevron-right"}}<span>{{if .IsNew}}New{{else}}{{.Job.Name}}{{end}}</span></div>
+        <h1 class="page-title">{{if .IsNew}}New sync job{{else}}Edit {{.Job.Name}}{{end}}</h1>
+        <p class="page-subtitle">Describe what rsync copies. The command is assembled from these settings and can be previewed before it runs.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" href="{{if .IsNew}}/jobs{{else}}/jobs/{{.Job.ID}}{{end}}">Cancel</a>
+    </div>
+</div>
+
+<form method="post" action="{{if .IsNew}}/jobs{{else}}/jobs/{{.Job.ID}}{{end}}" class="grid" style="gap:1.25rem;">
+    {{template "csrf" .CSRF}}
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Basics</div>
+                <div class="card-subtitle">A name and, if you like, a note describing the transfer.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="name">Name</label>
+                <input class="input" id="name" name="name" value="{{.Job.Name}}" required placeholder="Web assets to NAS">
+            </div>
+            <div class="field">
+                <label for="description">Description</label>
+                <input class="input" id="description" name="description" value="{{.Job.Description}}" placeholder="Nightly mirror of the shop media folder">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Source and destination</div>
+                <div class="card-subtitle">Pick "Remote" for a host configured under Remotes, or "Local" for a path on this server. At most one side may be remote.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="source_type">Source type</label>
+                <select class="select" id="source_type" name="source_type">
+                    <option value="remote" {{if eq .Job.SourceType "remote"}}selected{{end}}>Remote (pull from a host)</option>
+                    <option value="local" {{if eq .Job.SourceType "local"}}selected{{end}}>Local path</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="source_remote_id">Source remote</label>
+                <select class="select" id="source_remote_id" name="source_remote_id">
+                    <option value="">— none —</option>
+                    {{range .Remotes}}
+                    <option value="{{.ID}}" {{if eq $.Job.SourceRemoteID .ID}}selected{{end}}>{{.Name}} · {{.Address}}</option>
+                    {{end}}
+                </select>
+                <span class="hint">Used when the source type is remote.</span>
+            </div>
+            <div class="field full">
+                <label for="source_path">Source path</label>
+                <input class="input mono" id="source_path" name="source_path" value="{{.Job.SourcePath}}" required placeholder="/var/www/shop/public/media/">
+                <span class="hint">Absolute path on the host, or relative to the SSH user's home.</span>
+            </div>
+
+            <div class="field">
+                <label for="destination_type">Destination type</label>
+                <select class="select" id="destination_type" name="destination_type">
+                    <option value="local" {{if eq .Job.DestinationType "local"}}selected{{end}}>Local path</option>
+                    <option value="remote" {{if eq .Job.DestinationType "remote"}}selected{{end}}>Remote (push to a host)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="destination_remote_id">Destination remote</label>
+                <select class="select" id="destination_remote_id" name="destination_remote_id">
+                    <option value="">— none —</option>
+                    {{range .Remotes}}
+                    <option value="{{.ID}}" {{if eq $.Job.DestinationRemoteID .ID}}selected{{end}}>{{.Name}} · {{.Address}}</option>
+                    {{end}}
+                </select>
+                <span class="hint">Used when the destination type is remote.</span>
+            </div>
+            <div class="field full">
+                <label for="destination_path">Destination path</label>
+                <input class="input mono" id="destination_path" name="destination_path" value="{{.Job.DestinationPath}}" required placeholder="/mnt/backup/media/">
+                <span class="hint">A trailing slash copies the directory contents; without it rsync creates the directory.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Transfer options</div>
+                <div class="card-subtitle">These map directly onto rsync switches.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label class="check"><input type="checkbox" name="archive" value="1" {{if .Job.Archive}}checked{{end}}>
+                <span>Archive mode<small>--archive: recurse, keep permissions, times, links.</small></span></label>
+            <label class="check"><input type="checkbox" name="compress" value="1" {{if .Job.Compress}}checked{{end}}>
+                <span>Compress in transit<small>--compress: worth it over slow links.</small></span></label>
+            <label class="check"><input type="checkbox" name="checksum" value="1" {{if .Job.Checksum}}checked{{end}}>
+                <span>Compare by checksum<small>--checksum: slower, catches same-size changes.</small></span></label>
+            <label class="check"><input type="checkbox" name="delete_extra" value="1" {{if .Job.DeleteExtra}}checked{{end}}>
+                <span>Delete extra files<small>--delete: the destination mirrors the source exactly.</small></span></label>
+            <label class="check"><input type="checkbox" name="dry_run" value="1" {{if .Job.DryRun}}checked{{end}}>
+                <span>Always dry run<small>--dry-run: show what would happen, change nothing.</small></span></label>
+            <label class="check"><input type="checkbox" name="enabled" value="1" {{if .Job.Enabled}}checked{{end}}>
+                <span>Enabled<small>Schedules and webhooks only fire while the job is enabled.</small></span></label>
+
+            <div class="field">
+                <label for="bandwidth_limit_kb">Bandwidth limit (KiB/s)</label>
+                <input class="input" id="bandwidth_limit_kb" name="bandwidth_limit_kb" type="number" min="0" value="{{.Job.BandwidthLimitKB}}">
+                <span class="hint">0 means unlimited (--bwlimit).</span>
+            </div>
+            <div class="field">
+                <label for="extra_args">Extra rsync arguments</label>
+                <input class="input mono" id="extra_args" name="extra_args" value="{{.Job.ExtraArgs}}" placeholder="--chown=www-data:www-data --partial">
+                <span class="hint">Appended verbatim, split on spaces.</span>
+            </div>
+            <div class="field full">
+                <label for="exclude_patterns">Exclude patterns</label>
+                <textarea class="textarea" id="exclude_patterns" name="exclude_patterns" placeholder="*.log&#10;cache/&#10;.git/">{{.Job.ExcludePatterns}}</textarea>
+                <span class="hint">One pattern per line, each becomes --exclude.</span>
+            </div>
+        </div>
+        {{if .Preview}}
+        <hr class="hr">
+        <div class="section-title">Command preview</div>
+        <div class="log" style="max-height:8rem;">{{.Preview}}</div>
+        {{end}}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Notifications</div>
+                <div class="card-subtitle">Choose when this job sends a message to the channels configured under Configuration → Notifications.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="notification_trigger">Notify</label>
+                <select class="select" id="notification_trigger" name="notification_trigger">
+                    <option value="failure" {{if eq .Job.NotificationTrigger "failure"}}selected{{end}}>On failure only</option>
+                    <option value="always" {{if eq .Job.NotificationTrigger "always"}}selected{{end}}>After every run</option>
+                    <option value="never" {{if eq .Job.NotificationTrigger "never"}}selected{{end}}>Never</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="notification_selection">Channels</label>
+                <select class="select" id="notification_selection" name="notification_selection">
+                    <option value="all" {{if eq .Job.NotificationSelection "all"}}selected{{end}}>Every enabled channel</option>
+                    <option value="selected" {{if eq .Job.NotificationSelection "selected"}}selected{{end}}>Only the ones selected below</option>
+                </select>
+            </div>
+        </div>
+        {{if .Channels}}
+        <div class="section-title mt-4">Selected channels</div>
+        <div class="grid grid-3">
+            {{range .Channels}}
+            <label class="check">
+                <input type="checkbox" name="channel_ids" value="{{.ID}}" {{if index $.Selected .ID}}checked{{end}}>
+                <span>{{.Name}}<small>{{.Type}}</small></span>
+            </label>
+            {{end}}
+        </div>
+        {{else}}
+        <p class="muted tiny mt-3">No notification channels configured yet.</p>
+        {{end}}
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{icon "check"}} {{if .IsNew}}Create sync job{{else}}Save changes{{end}}</button>
+        <a class="btn btn-ghost" href="{{if .IsNew}}/jobs{{else}}/jobs/{{.Job.ID}}{{end}}">Cancel</a>
+    </div>
+</form>
+{{end}}

@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="card" style="max-width:34rem;margin:3rem auto;">
+    <div class="empty-state">
+        {{icon "alert"}}
+        <strong style="font-size:1.1rem;">{{.Code}}</strong>
+        <span>{{.Message}}</span>
+        <div class="flex gap-2 mt-3">
+            <a class="btn btn-outline btn-sm" href="/">{{icon "home"}} Dashboard</a>
+            <a class="btn btn-ghost btn-sm" href="javascript:history.back()">{{icon "arrow-left"}} Back</a>
+        </div>
+    </div>
+</div>
+{{end}}

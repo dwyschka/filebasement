@@ -1,0 +1,94 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <div class="breadcrumbs"><a href="/remotes">Remotes</a>{{icon "chevron-right"}}<span>{{if .IsNew}}New{{else}}{{.Remote.Name}}{{end}}</span></div>
+        <h1 class="page-title">{{if .IsNew}}New remote{{else}}Edit {{.Remote.Name}}{{end}}</h1>
+        <p class="page-subtitle">The SSH endpoint rsync connects to. Leave a credential empty to keep the one already stored.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="/remotes">Cancel</a></div>
+</div>
+
+<form method="post" action="{{if .IsNew}}/remotes{{else}}/remotes/{{.Remote.ID}}{{end}}" class="grid" style="gap:1.25rem;">
+    {{template "csrf" .CSRF}}
+
+    <div class="card">
+        <div class="card-header"><div class="grow"><div class="card-title">Identity</div></div></div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="name">Name</label>
+                <input class="input" id="name" name="name" value="{{.Remote.Name}}" required placeholder="vps-fra1">
+            </div>
+            <div class="field">
+                <label for="description">Description</label>
+                <input class="input" id="description" name="description" value="{{.Remote.Description}}" placeholder="Hetzner box with the media library">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Connection</div>
+                <div class="card-subtitle">The host is reached over SSH; rsync runs on top of it.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="host">Host</label>
+                <input class="input mono" id="host" name="host" value="{{.Remote.Host}}" required placeholder="10.0.0.12 or nas.example.com">
+            </div>
+            <div class="field">
+                <label for="port">Port</label>
+                <input class="input" id="port" name="port" type="number" min="1" max="65535" value="{{if .Remote.Port}}{{.Remote.Port}}{{else}}22{{end}}">
+            </div>
+            <div class="field">
+                <label for="username">SSH user</label>
+                <input class="input mono" id="username" name="username" value="{{.Remote.Username}}" required placeholder="backup">
+            </div>
+            <div class="field">
+                <label for="path">Base path (optional)</label>
+                <input class="input mono" id="path" name="path" value="{{.Remote.Path}}" placeholder="/srv/www">
+                <span class="hint">Shown as a reminder when you fill a sync job.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Authentication</div>
+                <div class="card-subtitle">Credentials are sealed with AES-256-GCM using the instance key.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="auth_type">Method</label>
+                <select class="select" id="auth_type" name="auth_type">
+                    <option value="key" {{if eq .Remote.AuthType "key"}}selected{{end}}>Private key</option>
+                    <option value="password" {{if eq .Remote.AuthType "password"}}selected{{end}}>Password (sshpass)</option>
+                    <option value="agent" {{if eq .Remote.AuthType "agent"}}selected{{end}}>SSH agent</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="private_key">Private key</label>
+                <textarea class="textarea" id="private_key" name="private_key" placeholder="{{if .HasKey}}A key is stored — paste a new one to replace it.{{else}}-----BEGIN OPENSSH PRIVATE KEY-----{{end}}"></textarea>
+                <span class="hint">{{if .HasKey}}A key is stored — leave empty to keep it.{{else}}No key stored yet.{{end}}</span>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input class="input" id="password" name="password" type="password" autocomplete="new-password" placeholder="{{if .HasPassword}}A password is stored{{else}}Optional{{end}}">
+                <span class="hint">Needs <span class="mono">sshpass</span> on the server.</span>
+            </div>
+            <label class="check">
+                <input type="checkbox" name="clear_secret" value="1">
+                <span>Clear the stored credential<small>Removes the key and the password for this remote.</small></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{icon "check"}} {{if .IsNew}}Create remote{{else}}Save remote{{end}}</button>
+        <a class="btn btn-ghost" href="/remotes">Cancel</a>
+    </div>
+</form>
+{{end}}

@@ -1,0 +1,57 @@
+{{define "status-badge"}}
+{{- $status := . -}}
+<span class="badge {{statusClass $status}}">
+    {{- if or (eq $status "running") (eq $status "queued")}}<i class="dot pulse"></i>{{end -}}
+    {{ statusLabel $status }}
+</span>
+{{- end}}
+
+{{define "pager"}}
+{{- if gt .Total 0}}
+<div class="pagination">
+    <span>Showing {{.From}}–{{.To}} of {{.Total}}</span>
+    <div class="pager">
+        {{if .HasPrev}}
+        <a class="btn btn-xs btn-outline" href="{{.URL .PrevPage}}" aria-label="Previous page">{{icon "chevron-left"}} Prev</a>
+        {{end}}
+        <span class="btn btn-xs btn-ghost" aria-disabled="true">Page {{.Page}} / {{.Pages}}</span>
+        {{if .HasNext}}
+        <a class="btn btn-xs btn-outline" href="{{.URL .NextPage}}" aria-label="Next page">Next {{icon "chevron-right"}}</a>
+        {{end}}
+    </div>
+</div>
+{{- end}}
+{{- end}}
+
+{{define "empty"}}
+<div class="empty-state">
+    {{icon .icon}}
+    <strong>{{.title}}</strong>
+    {{if .hint}}<span class="tiny">{{.hint}}</span>{{end}}
+</div>
+{{end}}
+
+{{define "csrf"}}<input type="hidden" name="_csrf" value="{{.}}">{{end}}
+
+{{define "run-source"}}
+{{- if eq . "schedule"}}<span class="badge badge-outline">{{icon "calendar"}} Schedule</span>
+{{- else if eq . "webhook"}}<span class="badge badge-outline">{{icon "bolt"}} Webhook</span>
+{{- else if eq . "api"}}<span class="badge badge-outline">{{icon "terminal"}} API</span>
+{{- else}}<span class="badge badge-outline">{{icon "play"}} Manual</span>{{end}}
+{{- end}}
+
+{{define "delete-dialog"}}
+<dialog class="modal" id="confirm-delete">
+    <div class="modal-box">
+        <div class="modal-title">Delete {{.what}}?</div>
+        <div class="modal-subtitle" data-modal-template>{{.hint}}</div>
+        <form method="post" action="" data-modal-action>
+            <input type="hidden" name="_csrf" value="{{.csrf}}">
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+                <button type="submit" class="btn btn-danger">{{icon "trash"}} Delete</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{{end}}

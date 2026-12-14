@@ -1,0 +1,141 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{if .Title}}{{.Title}} · {{end}}{{.App.Name}}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/app.css">
+    <script>
+        (function () {
+            function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+            var theme = read('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+            var sidebar = read('sidebar');
+            if (sidebar) document.documentElement.setAttribute('data-sidebar', sidebar);
+        })();
+    </script>
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="{{.App.Name}}">
+            {{logo}}
+            <span class="brand-name">{{.App.Name}}</span>
+        </a>
+
+        <nav class="sidebar-nav">
+            <a class="menu-item {{if eq .Nav "dashboard"}}active{{end}}" href="/">{{icon "home"}}<span>Dashboard</span></a>
+            <a class="menu-item {{if eq .Nav "jobs"}}active{{end}}" href="/jobs">{{icon "sync"}}<span>Sync Jobs</span></a>
+            <a class="menu-item {{if eq .Nav "runs"}}active{{end}}" href="/runs">{{icon "history"}}<span>Runs</span></a>
+            <a class="menu-item {{if eq .Nav "remotes"}}active{{end}}" href="/remotes">{{icon "server"}}<span>Remotes</span></a>
+
+            {{if and .User .User.Role.IsAdmin}}
+            <div class="nav-section">Configuration</div>
+            <a class="menu-item {{if eq .Nav "notifications"}}active{{end}}" href="/configuration/notifications">{{icon "bell"}}<span>Notifications</span></a>
+            <a class="menu-item {{if eq .Nav "webhooks"}}active{{end}}" href="/configuration/webhooks">{{icon "bolt"}}<span>Webhooks</span></a>
+            <a class="menu-item {{if eq .Nav "users"}}active{{end}}" href="/configuration/users">{{icon "users"}}<span>Users</span></a>
+            <a class="menu-item {{if eq .Nav "tokens"}}active{{end}}" href="/configuration/tokens">{{icon "key"}}<span>API Tokens</span></a>
+            <a class="menu-item {{if eq .Nav "application"}}active{{end}}" href="/configuration/application">{{icon "cog"}}<span>Application</span></a>
+            <a class="menu-item {{if eq .Nav "audit"}}active{{end}}" href="/configuration/audit">{{icon "doc"}}<span>Activity Log</span></a>
+            {{end}}
+        </nav>
+
+        <div class="sidebar-footer">
+            <button type="button" class="menu-item" data-toggle-theme>
+                {{icon "moon"}}<span>Theme · <span data-theme-label>Dark</span></span>
+            </button>
+            <a class="menu-item {{if eq .Nav "settings"}}active{{end}}" href="/settings/profile">{{icon "shield"}}<span>Settings</span></a>
+            {{if .User}}
+            <div class="sidebar-user">
+                <div class="avatar">{{.User.Initials}}</div>
+                <div class="sidebar-user-meta">
+                    <strong>{{.User.Name}}</strong>
+                    <span>{{.User.Role.Label}}</span>
+                </div>
+            </div>
+            <form method="post" action="/logout">
+                <input type="hidden" name="_csrf" value="{{.CSRF}}">
+                <button type="submit" class="menu-item">{{icon "logout"}}<span>Sign out</span></button>
+            </form>
+            {{end}}
+            <div class="muted tiny" style="padding: 0 0.55rem;">v{{.App.Version}}</div>
+        </div>
+    </aside>
+
+    <div class="drawer-backdrop" data-toggle-drawer></div>
+
+    <div class="main">
+        <div style="display:flex;align-items:center;gap:0.6rem;padding:0.7rem 1rem;border-bottom:1px solid var(--base-300);" class="mobile-topbar">
+            <button class="btn btn-ghost btn-circle" type="button" data-toggle-drawer aria-label="Open menu">{{icon "menu"}}</button>
+            <a href="/" class="brand" style="padding:0;">
+                <span class="brand-name" style="font-size:0.9rem;">{{.App.Name}}</span>
+            </a>
+            <span class="right"></span>
+            <button class="btn btn-ghost btn-circle" type="button" data-toggle-theme aria-label="Toggle theme">{{icon "sun"}}</button>
+        </div>
+
+        <main class="content">
+            {{template "content" .}}
+        </main>
+    </div>
+</div>
+
+<div class="toasts" role="status" aria-live="polite">
+    {{range .Flash}}
+    <div class="toast {{.Kind}}" data-timeout="6000">
+        {{if eq .Kind "success"}}{{icon "check"}}{{else if eq .Kind "error"}}{{icon "alert"}}{{else}}{{icon "info"}}{{end}}
+        <span>{{.Message}}</span>
+        <button class="close" type="button" aria-label="Dismiss">{{icon "x"}}</button>
+    </div>
+    {{end}}
+</div>
+
+<script src="/static/app.js" defer></script>
+<style>
+    .mobile-topbar { display: none; }
+    @media (max-width: 64rem) { .mobile-topbar { display: flex; } }
+</style>
+</body>
+</html>
+{{end}}
+
+{{define "auth-layout"}}<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{if .Title}}{{.Title}} · {{end}}{{.App.Name}}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/app.css">
+    <script>
+        (function () {
+            function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+            var theme = read('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+</head>
+<body>
+<div class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-brand">
+            {{logo}}
+            <span class="brand-name" style="font-size:1.05rem;">{{.App.Name}}</span>
+        </div>
+        {{template "content" .}}
+    </div>
+</div>
+<div class="toasts" role="status" aria-live="polite">
+    {{range .Flash}}
+    <div class="toast {{.Kind}}" data-timeout="7000">
+        {{if eq .Kind "success"}}{{icon "check"}}{{else if eq .Kind "error"}}{{icon "alert"}}{{else}}{{icon "info"}}{{end}}
+        <span>{{.Message}}</span>
+        <button class="close" type="button" aria-label="Dismiss">{{icon "x"}}</button>
+    </div>
+    {{end}}
+</div>
+<script src="/static/app.js" defer></script>
+</body>
+</html>
+{{end}}

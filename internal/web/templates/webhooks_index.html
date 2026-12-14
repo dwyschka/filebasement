@@ -1,0 +1,133 @@
+{{define "webhook-fields"}}
+<div class="form-grid">
+    <div class="field"><label>Name</label><input class="input" name="name" value="{{.Name}}" required placeholder="Ops endpoint"></div>
+    <div class="field"><label>URL</label><input class="input mono" name="url" value="{{.URL}}" required placeholder="https://example.com/hooks/files"></div>
+    <div class="field full">
+        <label>Signing secret</label>
+        <input class="input" name="secret" type="password" autocomplete="new-password" placeholder="{{if .HasSecret}}A secret is stored — leave empty to keep it{{else}}Optional{{end}}">
+        <span class="hint">Sent as <span class="mono">X-Filebasement-Signature: sha256=…</span> over the raw body.</span>
+    </div>
+    <div class="field full">
+        <label>Events</label>
+        <div class="grid grid-2">
+            {{$selected := .Events}}
+            {{range .AllEvents}}
+            <label class="check">
+                <input type="checkbox" name="events" value="{{.Value}}" {{if has $selected .Value}}checked{{end}}>
+                <span>{{.Label}}<small class="mono">{{.Value}}</small></span>
+            </label>
+            {{end}}
+        </div>
+    </div>
+    <label class="check">
+        <input type="checkbox" name="enabled" value="1" {{if .Enabled}}checked{{end}}>
+        <span>Enabled</span>
+    </label>
+</div>
+{{end}}
+
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Webhooks</h1>
+        <p class="page-subtitle">Call an HTTP endpoint when a run is queued, starts, succeeds or fails. Each request is signed with HMAC-SHA256 when a secret is set.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="webhook-new">{{icon "plus"}} New webhook</button>
+    </div>
+</div>
+
+<div class="card">
+    {{if .Webhooks}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Webhook</th><th>Events</th><th>Signing</th><th>Status</th><th class="actions"></th></tr></thead>
+            <tbody>
+            {{range .Webhooks}}
+                <tr>
+                    <td><div class="cell-title"><strong>{{.Name}}</strong><span class="mono tiny muted">{{truncate .URL 60}}</span></div></td>
+                    <td><div class="inline-list">{{range .Events}}<span class="badge badge-outline">{{.}}</span>{{end}}</div></td>
+                    <td>{{if .Secret}}<span class="badge badge-outline">HMAC set</span>{{else}}<span class="muted tiny">none</span>{{end}}</td>
+                    <td>{{if .Enabled}}<span class="badge badge-success"><i class="dot"></i>Enabled</span>{{else}}<span class="badge badge-outline">Off</span>{{end}}</td>
+                    <td class="actions">
+                        <div class="flex gap-1" style="justify-content:flex-end;">
+                            <form method="post" action="/configuration/webhooks/{{.ID}}/test" class="inline-form">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-ghost" type="submit" title="Send a test event">{{icon "bolt"}}</button>
+                            </form>
+                            <button class="btn btn-xs btn-ghost" type="button" data-open-modal="webhook-{{.ID}}" title="Edit">{{icon "pencil"}}</button>
+                            <form method="post" action="/configuration/webhooks/{{.ID}}/delete" class="inline-form" data-confirm="Delete the webhook {{.Name}}?">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-ghost" type="submit" style="color:var(--error);" title="Delete">{{icon "trash"}}</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{template "empty" (dict "icon" "bolt" "title" "No webhooks" "hint" "Add one to notify your own tooling about run results.")}}
+    {{end}}
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="grow"><div class="card-title">Payload</div><div class="card-subtitle">Every delivery carries this JSON body.</div></div></div>
+    <pre class="log" style="max-height:16rem;">{
+  "event": "run.success",
+  "app": "Filebasement",
+  "run": {
+    "id": 42,
+    "status": "success",
+    "trigger": "schedule",
+    "triggered_by": "Schedule: Nightly",
+    "dry_run": false,
+    "started_at": "2025-01-01T03:00:00Z",
+    "finished_at": "2025-01-01T03:01:12Z",
+    "duration_ms": 72000,
+    "files_transferred": 128,
+    "bytes_transferred": 94371840,
+    "exit_code": 0
+  },
+  "job": {
+    "id": 3,
+    "name": "Web assets to NAS",
+    "source": "vps:/var/www/shop/media",
+    "destination": "/mnt/backup/media"
+  }
+}</pre>
+</div>
+
+<dialog class="modal" id="webhook-new">
+    <div class="modal-box">
+        <div class="modal-title">New webhook</div>
+        <div class="modal-subtitle">Pick the events you care about.</div>
+        <form method="post" action="/configuration/webhooks">
+            {{template "csrf" .CSRF}}
+            {{template "webhook-fields" (dict "Name" "" "URL" "" "HasSecret" false "Events" (list "run.failed") "AllEvents" .Events "Enabled" true)}}
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "plus"}} Create webhook</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+{{range .Webhooks}}
+<dialog class="modal" id="webhook-{{.ID}}">
+    <div class="modal-box">
+        <div class="modal-title">Edit {{.Name}}</div>
+        <div class="modal-subtitle">{{.URL}}</div>
+        <form method="post" action="/configuration/webhooks/{{.ID}}">
+            {{template "csrf" $.CSRF}}
+            {{template "webhook-fields" (dict "Name" .Name "URL" .URL "HasSecret" (ne .Secret "") "Events" .Events "AllEvents" $.Events "Enabled" .Enabled)}}
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "check"}} Save webhook</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{{end}}
+{{end}}

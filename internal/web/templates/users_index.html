@@ -1,0 +1,110 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Users</h1>
+        <p class="page-subtitle">Administrators manage the instance, operators run and edit sync jobs, viewers can only look.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-open-modal="user-new">{{icon "plus"}} New user</button>
+    </div>
+</div>
+
+<div class="card">
+    {{if .Users}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Created</th><th class="actions"></th></tr></thead>
+            <tbody>
+            {{range .Users}}
+                <tr>
+                    <td>
+                        <div class="flex items-center gap-2">
+                            <div class="avatar">{{.Initials}}</div>
+                            <div class="cell-title">
+                                <strong>{{.Name}}</strong>
+                                <span class="muted tiny">{{.Email}}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge {{if .Role.IsAdmin}}badge-primary{{else}}badge-outline{{end}}">{{.Role.Label}}</span></td>
+                    <td>{{if .IsActive}}<span class="badge badge-success"><i class="dot"></i>Active</span>{{else}}<span class="badge badge-outline">Disabled</span>{{end}}</td>
+                    <td class="tiny muted nowrap">{{if .LastLoginAt}}{{ago .LastLoginAt}}{{else}}never{{end}}</td>
+                    <td class="tiny muted nowrap">{{fmtDate .CreatedAt}}</td>
+                    <td class="actions">
+                        <div class="flex gap-1" style="justify-content:flex-end;">
+                            <button class="btn btn-xs btn-ghost" type="button" data-open-modal="user-{{.ID}}" title="Edit">{{icon "pencil"}}</button>
+                            {{if ne .ID $.User.ID}}
+                            <form method="post" action="/configuration/users/{{.ID}}/delete" class="inline-form" data-confirm="Delete the account {{.Email}}?">
+                                {{template "csrf" $.CSRF}}
+                                <button class="btn btn-xs btn-ghost" type="submit" style="color:var(--error);" title="Delete">{{icon "trash"}}</button>
+                            </form>
+                            {{end}}
+                        </div>
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{template "empty" (dict "icon" "users" "title" "No users" "hint" "Create the first account.")}}
+    {{end}}
+</div>
+
+<dialog class="modal" id="user-new">
+    <div class="modal-box">
+        <div class="modal-title">New user</div>
+        <div class="modal-subtitle">The account can sign in right away with this password.</div>
+        <form method="post" action="/configuration/users" class="stack">
+            {{template "csrf" .CSRF}}
+            <div class="field"><label>Name</label><input class="input" name="name" required placeholder="Jane Doe"></div>
+            <div class="field"><label>Email</label><input class="input" name="email" type="email" required placeholder="jane@example.com"></div>
+            <div class="field"><label>Password</label><input class="input" name="password" type="password" minlength="8" required><span class="hint">At least 8 characters.</span></div>
+            <div class="field">
+                <label>Role</label>
+                <select class="select" name="role">
+                    {{range .Roles}}<option value="{{.}}" {{if eq . "viewer"}}selected{{end}}>{{.Label}}</option>{{end}}
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "plus"}} Create user</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+{{range .Users}}
+<dialog class="modal" id="user-{{.ID}}">
+    <div class="modal-box">
+        <div class="modal-title">Edit {{.Name}}</div>
+        <div class="modal-subtitle">{{.Email}}</div>
+        <form method="post" action="/configuration/users/{{.ID}}" class="stack">
+            {{template "csrf" $.CSRF}}
+            <div class="field"><label>Name</label><input class="input" name="name" value="{{.Name}}" required></div>
+            <div class="field"><label>Email</label><input class="input" name="email" type="email" value="{{.Email}}" required></div>
+            <div class="field">
+                <label>Role</label>
+                <select class="select" name="role">
+                    {{$current := .Role}}
+                    {{range $.Roles}}<option value="{{.}}" {{if eq . $current}}selected{{end}}>{{.Label}}</option>{{end}}
+                </select>
+            </div>
+            <div class="field">
+                <label>New password</label>
+                <input class="input" name="password" type="password" minlength="8" placeholder="Leave empty to keep the current one">
+                <span class="hint">Changing it signs the user out everywhere.</span>
+            </div>
+            <label class="check">
+                <input type="checkbox" name="is_active" value="1" {{if .IsActive}}checked{{end}}>
+                <span>Account enabled<small>Disabled accounts cannot sign in.</small></span>
+            </label>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+                <button class="btn btn-primary" type="submit">{{icon "check"}} Save user</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{{end}}
+{{end}}

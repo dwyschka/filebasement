@@ -1,0 +1,52 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Activity Log</h1>
+        <p class="page-subtitle">Every action with the account that performed it, including sign-ins, job changes, triggers and cancellations.</p>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" action="/configuration/audit" class="flex wrap items-center gap-2" style="margin-bottom:1rem;">
+        <div class="input" style="display:flex;align-items:center;gap:0.45rem;max-width:22rem;flex:1 1 14rem;">
+            {{icon "search"}}
+            <input name="search" value="{{.Search}}" placeholder="Search summary, user or action" style="border:0;background:transparent;padding:0;width:100%;outline:none;color:inherit;">
+        </div>
+        <select class="select" name="action" data-auto-submit style="max-width:16rem;">
+            <option value="">All actions</option>
+            {{range .Actions}}<option value="{{.}}" {{if eq $.Action .}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+        <button class="btn btn-outline btn-sm" type="submit">{{icon "filter"}} Filter</button>
+        {{if or .Search .Action}}<a class="btn btn-ghost btn-sm" href="/configuration/audit">Reset</a>{{end}}
+    </form>
+
+    {{if .Entries}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
+            <tbody>
+            {{range .Entries}}
+                <tr>
+                    <td class="nowrap tiny">
+                        <div>{{fmtTime .CreatedAt}}</div>
+                        <div class="muted">{{ago .CreatedAt}}</div>
+                    </td>
+                    <td class="nowrap">
+                        {{if .UserName}}<strong>{{.UserName}}</strong><div class="tiny muted">{{.UserEmail}}</div>
+                        {{else}}<span class="muted">{{.Actor}}</span>{{end}}
+                    </td>
+                    <td><span class="badge badge-outline mono">{{.Action}}</span></td>
+                    <td class="mono tiny muted">{{if .EntityType}}{{.EntityType}}{{if .EntityID}} #{{.EntityID}}{{end}}{{else}}—{{end}}</td>
+                    <td>{{.Summary}}</td>
+                    <td class="mono tiny muted nowrap">{{.IP}}</td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{template "pager" .Pager}}
+    {{else}}
+    {{template "empty" (dict "icon" "doc" "title" "Nothing logged yet" "hint" "Actions appear here as soon as someone uses the instance.")}}
+    {{end}}
+</div>
+{{end}}

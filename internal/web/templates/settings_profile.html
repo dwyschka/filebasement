@@ -1,0 +1,74 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Settings</h1>
+        <p class="page-subtitle">Your account: name, email and password.</p>
+    </div>
+</div>
+
+<div class="split">
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Profile</div>
+                <div class="card-subtitle">Used in the activity log for everything you do.</div>
+            </div>
+        </div>
+        <form method="post" action="/settings/profile" class="stack">
+            {{template "csrf" .CSRF}}
+            <div class="form-grid">
+                <div class="field">
+                    <label for="name">Name</label>
+                    <input class="input" id="name" name="name" value="{{.User.Name}}" required>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input class="input" id="email" name="email" type="email" value="{{.User.Email}}" required>
+                </div>
+            </div>
+            <dl class="kv mt-3">
+                <dt>Role</dt><dd><span class="badge badge-primary">{{.User.Role.Label}}</span></dd>
+                <dt>Member since</dt><dd>{{fmtDate .User.CreatedAt}}</dd>
+                <dt>Last sign-in</dt><dd>{{if .User.LastLoginAt}}{{fmtTime .User.LastLoginAt}}{{else}}—{{end}}</dd>
+                <dt>Active sessions</dt><dd>{{.ActiveSessions}}</dd>
+            </dl>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">{{icon "check"}} Save profile</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">Password</div>
+                <div class="card-subtitle">Changing it signs out every other browser.</div>
+            </div>
+        </div>
+        <form method="post" action="/settings/password" class="stack">
+            {{template "csrf" .CSRF}}
+            <div class="field">
+                <label for="current_password">Current password</label>
+                <input class="input" id="current_password" name="current_password" type="password" required autocomplete="current-password">
+            </div>
+            <div class="field">
+                <label for="password">New password</label>
+                <input class="input" id="password" name="password" type="password" minlength="8" required autocomplete="new-password">
+                <span class="hint">At least 8 characters.</span>
+            </div>
+            <div class="field">
+                <label for="password_confirm">Repeat the new password</label>
+                <input class="input" id="password_confirm" name="password_confirm" type="password" minlength="8" required autocomplete="new-password">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-outline" type="submit">{{icon "lock"}} Update password</button>
+            </div>
+        </form>
+        <hr class="hr">
+        <div class="flex items-center gap-2">
+            <button class="btn btn-ghost btn-sm" type="button" data-toggle-theme>{{icon "moon"}} Switch to <span data-theme-label>Dark</span>/<span>Light</span></button>
+        </div>
+        <p class="hint mt-2">The theme is remembered in this browser only.</p>
+    </div>
+</div>
+{{end}}

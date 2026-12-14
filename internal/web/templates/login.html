@@ -1,0 +1,20 @@
+{{define "content"}}
+<h1 class="auth-title">Sign in</h1>
+<p class="auth-subtitle">Manage your rsync transfers, schedules and history.</p>
+
+{{if .Error}}<div class="alert alert-error">{{icon "alert"}}<span>{{.Error}}</span></div>{{end}}
+
+<form method="post" action="/login" class="stack mt-3">
+    {{template "csrf" .CSRF}}
+    <div class="field">
+        <label for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" value="{{.Email}}" required autofocus autocomplete="username" placeholder="you@example.com">
+    </div>
+    <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%;">{{icon "logout"}} Sign in</button>
+</form>
+<p class="tiny muted mt-3" style="text-align:center;">Runs are audited: every action in {{.App.Name}} is stored with the account that performed it.</p>
+{{end}}

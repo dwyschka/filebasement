@@ -1,0 +1,81 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Application</h1>
+        <p class="page-subtitle">Instance-wide settings: the mail relay used by email channels, and read-only details about this deployment.</p>
+    </div>
+</div>
+
+<form method="post" action="/configuration/application" class="grid" style="gap:1.25rem;">
+    {{template "csrf" .CSRF}}
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">SMTP relay</div>
+                <div class="card-subtitle">Used by notification channels of type "Email".</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="smtp_host">Host</label>
+                <input class="input mono" id="smtp_host" name="smtp_host" value="{{index .Settings "smtp_host"}}" placeholder="smtp.example.com">
+            </div>
+            <div class="field">
+                <label for="smtp_port">Port</label>
+                <input class="input" id="smtp_port" name="smtp_port" type="number" min="1" max="65535" value="{{index .Settings "smtp_port"}}" placeholder="587">
+            </div>
+            <div class="field">
+                <label for="smtp_username">Username</label>
+                <input class="input mono" id="smtp_username" name="smtp_username" value="{{index .Settings "smtp_username"}}" autocomplete="off">
+            </div>
+            <div class="field">
+                <label for="smtp_password">Password</label>
+                <input class="input" id="smtp_password" name="smtp_password" type="password" autocomplete="new-password" placeholder="{{if .SMTPPassSet}}A password is stored{{else}}Optional{{end}}">
+            </div>
+            <div class="field">
+                <label for="smtp_from">Sender address</label>
+                <input class="input mono" id="smtp_from" name="smtp_from" value="{{index .Settings "smtp_from"}}" placeholder="Filebasement <files@example.com>">
+            </div>
+            <div class="field">
+                <label for="smtp_tls">Encryption</label>
+                <select class="select" id="smtp_tls" name="smtp_tls">
+                    {{$tls := index .Settings "smtp_tls"}}
+                    <option value="starttls" {{if or (eq $tls "") (eq $tls "starttls")}}selected{{end}}>STARTTLS (587)</option>
+                    <option value="tls" {{if eq $tls "tls"}}selected{{end}}>Implicit TLS (465)</option>
+                    <option value="none" {{if eq $tls "none"}}selected{{end}}>None (local relay)</option>
+                </select>
+            </div>
+            {{if .SMTPPassSet}}
+            <label class="check">
+                <input type="checkbox" name="clear_smtp_password" value="1">
+                <span>Remove the stored SMTP password</span>
+            </label>
+            {{end}}
+            <div class="field">
+                <label for="runs_retention_days">Run history hint (days)</label>
+                <input class="input" id="runs_retention_days" name="runs_retention_days" type="number" min="0" value="{{index .Settings "runs_retention_days"}}" placeholder="0">
+                <span class="hint">Documentation only — nothing is deleted automatically.</span>
+            </div>
+            <div class="field full">
+                <label for="instance_note">Instance note</label>
+                <input class="input" id="instance_note" name="instance_note" value="{{index .Settings "instance_note"}}" placeholder="Internal mirror node, contact ops@example.com">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">{{icon "check"}} Save settings</button>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-header"><div class="grow"><div class="card-title">This instance</div><div class="card-subtitle">Set by environment variables, read-only here.</div></div></div>
+    <dl class="kv">
+        <dt>Version</dt><dd>{{.Version}}</dd>
+        <dt>Data directory</dt><dd class="mono tiny">{{.DataDir}}</dd>
+        <dt>Database</dt><dd class="mono tiny">{{.DBPath}}</dd>
+        <dt>rsync binary</dt><dd class="mono tiny">{{.RsyncBin}}</dd>
+        <dt>Scheduler</dt><dd>{{if .Scheduler}}running{{else}}disabled (SCHEDULER_ENABLED=false){{end}}</dd>
+    </dl>
+</div>
+{{end}}

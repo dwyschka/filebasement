@@ -1,0 +1,54 @@
+{{define "content"}}
+<div class="page-header">
+    <div class="grow">
+        <h1 class="page-title">Runs</h1>
+        <p class="page-subtitle">Every execution, whether it was started by hand, by a schedule, by a webhook or through the API.</p>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" action="/runs" class="flex wrap items-center gap-2" style="margin-bottom:1rem;">
+        <select class="select" name="job" data-auto-submit style="max-width:18rem;">
+            <option value="">All jobs</option>
+            {{range .Jobs}}<option value="{{.ID}}" {{if eq $.JobID .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+        <select class="select" name="status" data-auto-submit style="max-width:12rem;">
+            <option value="all" {{if eq .Status "all"}}selected{{end}}>Any status</option>
+            <option value="success" {{if eq .Status "success"}}selected{{end}}>Success</option>
+            <option value="failed" {{if eq .Status "failed"}}selected{{end}}>Failed</option>
+            <option value="running" {{if eq .Status "running"}}selected{{end}}>Running</option>
+            <option value="queued" {{if eq .Status "queued"}}selected{{end}}>Queued</option>
+            <option value="cancelled" {{if eq .Status "cancelled"}}selected{{end}}>Cancelled</option>
+        </select>
+        <button class="btn btn-outline btn-sm" type="submit">{{icon "filter"}} Filter</button>
+    </form>
+
+    {{if .Runs}}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Status</th><th>Job</th><th>Trigger</th><th class="num">Files</th><th class="num">Size</th><th>Took</th><th>When</th><th></th></tr></thead>
+            <tbody>
+            {{range .Runs}}
+                <tr>
+                    <td>{{template "status-badge" .Status}}</td>
+                    <td><a href="/jobs/{{.SyncJobID}}" style="font-weight:600;">{{.JobName}}</a><div class="tiny muted">#{{.ID}}{{if .DryRun}} · dry run{{end}}</div></td>
+                    <td>
+                        {{template "run-source" .Trigger}}
+                        {{if .TriggeredBy}}<div class="tiny muted">{{.TriggeredBy}}</div>{{end}}
+                    </td>
+                    <td class="num">{{fmtNum .FilesTransferred}}</td>
+                    <td class="num">{{fmtBytes .BytesTransferred}}</td>
+                    <td class="nowrap">{{fmtDur .Duration}}</td>
+                    <td class="nowrap muted tiny">{{ago .QueuedAt}}</td>
+                    <td class="actions"><a class="btn btn-xs btn-ghost" href="/runs/{{.ID}}" title="Open run">{{icon "arrow-right"}}</a></td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{template "pager" .Pager}}
+    {{else}}
+    {{template "empty" (dict "icon" "history" "title" "No runs match" "hint" "Start a sync job or widen the filter.")}}
+    {{end}}
+</div>
+{{end}}
