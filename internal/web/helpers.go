@@ -17,7 +17,7 @@ func (s *Server) page(r *http.Request, title, nav string) basePage {
 		Nav:   nav,
 		User:  user,
 		CSRF:  csrfFrom(r.Context()),
-		App:   appInfo{Name: s.Cfg.AppName, Version: s.Cfg.Version},
+		App:   appInfo{Name: s.Cfg.AppName, Version: s.Cfg.Version, Assets: s.assets},
 	}
 }
 

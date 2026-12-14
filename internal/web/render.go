@@ -25,6 +25,8 @@ var staticFS embed.FS
 type appInfo struct {
 	Name    string
 	Version string
+	// Assets is the cache-busting hash of the embedded CSS/JS.
+	Assets string
 }
 
 // Flash is a one-shot message rendered as a toast.
@@ -74,6 +76,8 @@ func (c *templateCache) get(page string, funcs template.FuncMap) (*template.Temp
 // render writes a page. Pages embed basePage; layouts read it directly.
 func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	// Pages are generated per request; never reuse them after a deploy.
+	w.Header().Set("Cache-Control", "no-store")
 
 	tmpl, err := s.templates.get(page, s.funcs())
 	if err != nil {
@@ -91,6 +95,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page
 // renderAuth renders the minimal layout used by login and first-run setup.
 func (s *Server) renderAuth(w http.ResponseWriter, r *http.Request, status int, page string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	tmpl, err := s.templates.get(page, s.funcs())
 	if err != nil {
 		s.Log.Error("render auth", "page", page, "error", err)
@@ -113,6 +118,7 @@ func (s *Server) withBase(r *http.Request, data any) any {
 		if bp.App.Name == "" {
 			bp.App = appInfo{Name: s.Cfg.AppName, Version: s.Cfg.Version}
 		}
+		bp.App.Assets = s.assets
 		bp.Flash = s.takeFlash(r)
 		if u, ok := userFrom(r.Context()); ok && bp.User == nil {
 			bp.User = u

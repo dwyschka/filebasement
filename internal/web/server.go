@@ -3,9 +3,12 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/filebasement/filebasement/internal/config"
@@ -23,6 +26,9 @@ type Server struct {
 	Log       *slog.Logger
 	templates *templateCache
 	mux       *http.ServeMux
+	// assets is the short hash appended to /static URLs so a new build never
+	// serves a cached stylesheet together with fresh markup.
+	assets string
 }
 
 // New builds the router.
@@ -35,6 +41,7 @@ func New(cfg *config.Config, st *store.Store, eng *engine.Engine, box *crypt.Box
 		Log:       logger,
 		templates: &templateCache{},
 		mux:       http.NewServeMux(),
+		assets:    assetVersion(),
 	}
 	s.routes()
 	return s
@@ -47,7 +54,7 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) routes() {
 	// public
-	s.mux.Handle("GET /static/", http.StripPrefix("/static/", staticHandler()))
+	s.mux.Handle("GET /static/", http.StripPrefix("/static/", s.staticHandler()))
 	s.mux.HandleFunc("GET /favicon.ico", s.favicon)
 	s.mux.HandleFunc("GET /favicon.svg", s.favicon)
 	s.mux.HandleFunc("GET /healthz", s.health)
@@ -127,15 +134,41 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /settings/password", s.passwordSave)
 }
 
-// staticHandler serves the embedded CSS and JS with a long cache.
-func staticHandler() http.Handler {
+// assetVersion hashes the embedded assets so their URLs change with every
+// build; browsers then cannot mix a stale stylesheet with new markup.
+func assetVersion() string {
+	sum := sha256.New()
+	entries, err := fs.Glob(staticFS, "static/*")
+	if err != nil {
+		return "dev"
+	}
+	sort.Strings(entries)
+	for _, name := range entries {
+		body, err := staticFS.ReadFile(name)
+		if err != nil {
+			continue
+		}
+		sum.Write([]byte(name))
+		sum.Write(body)
+	}
+	return hex.EncodeToString(sum.Sum(nil))[:12]
+}
+
+// staticHandler serves the embedded CSS and JS. A request carrying the current
+// version may be cached forever; anything else is revalidated.
+func (s *Server) staticHandler() http.Handler {
 	sub, err := fs.Sub(staticFS, "static")
 	if err != nil {
 		panic(err)
 	}
 	files := http.FileServer(http.FS(sub))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+		if r.URL.Query().Get("v") == s.assets {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		w.Header().Set("ETag", `"`+s.assets+`"`)
 		files.ServeHTTP(w, r)
 	})
 }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{if .Title}}{{.Title}} · {{end}}{{.App.Name}}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v={{.App.Assets}}">
     <script>
         (function () {
             function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -85,7 +85,7 @@
     {{end}}
 </div>
 
-<script src="/static/app.js" defer></script>
+<script src="/static/app.js?v={{.App.Assets}}" defer></script>
 </body>
 </html>
 {{end}}
@@ -97,7 +97,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{if .Title}}{{.Title}} · {{end}}{{.App.Name}}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v={{.App.Assets}}">
     <script>
         (function () {
             function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -125,7 +125,7 @@
     </div>
     {{end}}
 </div>
-<script src="/static/app.js" defer></script>
+<script src="/static/app.js?v={{.App.Assets}}" defer></script>
 </body>
 </html>
 {{end}}
