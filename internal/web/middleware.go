@@ -204,6 +204,9 @@ func (s *Server) flash(w http.ResponseWriter, r *http.Request, kind, message str
 		}
 	}
 	messages = append(messages, Flash{Kind: kind, Message: message})
+	if len(messages) > 3 {
+		messages = messages[len(messages)-3:]
+	}
 	raw, err := json.Marshal(messages)
 	if err != nil {
 		return

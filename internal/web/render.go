@@ -35,8 +35,10 @@ type Flash struct {
 
 // basePage is embedded in every page's data so the layout can render.
 type basePage struct {
-	Title   string
-	Nav     string
+	Title string
+	Nav   string
+	// Tab marks the active tab of the configuration section.
+	Tab     string
 	User    *store.User
 	CSRF    string
 	Flash   []Flash
@@ -144,6 +146,7 @@ func (s *Server) funcs() template.FuncMap {
 		"barPct":      barPct,
 		"i64":         func(n int) int64 { return int64(n) },
 		"truncate":    truncate,
+		"channelType": store.ChannelTypeLabel,
 	}
 }
 

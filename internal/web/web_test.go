@@ -378,6 +378,28 @@ func TestPagesRender(t *testing.T) {
 	if !strings.Contains(body, "Success rate") {
 		t.Error("dashboard is missing the statistics")
 	}
+
+	// Icons must carry the .icon class, otherwise they render unsized.
+	if !strings.Contains(body, `<svg class="icon"`) {
+		t.Error("icons are rendered without the icon class")
+	}
+
+	// The configuration section is one sidebar entry with tabs on its pages.
+	if !strings.Contains(body, `href="/configuration/application"`) {
+		t.Error("sidebar does not link the configuration section")
+	}
+	_, body = app.get(t, "/configuration/users")
+	if !strings.Contains(body, `class="tabs"`) {
+		t.Error("configuration pages are missing the tab bar")
+	}
+	if !strings.Contains(body, `class="tab active" href="/configuration/users"`) {
+		t.Error("the active configuration tab is not marked")
+	}
+	for _, href := range []string{"/configuration/webhooks", "/configuration/audit", "/configuration/tokens"} {
+		if !strings.Contains(body, `href="`+href+`"`) {
+			t.Errorf("configuration tabs are missing %s", href)
+		}
+	}
 }
 
 func TestAPITokenFlow(t *testing.T) {

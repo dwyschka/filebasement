@@ -96,6 +96,7 @@
             </div>
         </div>
         <div class="form-grid">
+            <div class="check-grid full">
             <label class="check"><input type="checkbox" name="archive" value="1" {{if .Job.Archive}}checked{{end}}>
                 <span>Archive mode<small>--archive: recurse, keep permissions, times, links.</small></span></label>
             <label class="check"><input type="checkbox" name="compress" value="1" {{if .Job.Compress}}checked{{end}}>
@@ -108,6 +109,7 @@
                 <span>Always dry run<small>--dry-run: show what would happen, change nothing.</small></span></label>
             <label class="check"><input type="checkbox" name="enabled" value="1" {{if .Job.Enabled}}checked{{end}}>
                 <span>Enabled<small>Schedules and webhooks only fire while the job is enabled.</small></span></label>
+            </div>
 
             <div class="field">
                 <label for="bandwidth_limit_kb">Bandwidth limit (KiB/s)</label>

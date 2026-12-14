@@ -31,6 +31,17 @@
 </div>
 {{end}}
 
+{{define "config-tabs"}}
+<nav class="tabs" aria-label="Configuration sections">
+    <a class="tab {{if eq .Tab "application"}}active{{end}}" href="/configuration/application">Application</a>
+    <a class="tab {{if eq .Tab "notifications"}}active{{end}}" href="/configuration/notifications">Notifications</a>
+    <a class="tab {{if eq .Tab "webhooks"}}active{{end}}" href="/configuration/webhooks">Webhooks</a>
+    <a class="tab {{if eq .Tab "users"}}active{{end}}" href="/configuration/users">Users</a>
+    <a class="tab {{if eq .Tab "tokens"}}active{{end}}" href="/configuration/tokens">API Tokens</a>
+    <a class="tab {{if eq .Tab "audit"}}active{{end}}" href="/configuration/audit">Activity Log</a>
+</nav>
+{{end}}
+
 {{define "csrf"}}<input type="hidden" name="_csrf" value="{{.}}">{{end}}
 
 {{define "run-source"}}

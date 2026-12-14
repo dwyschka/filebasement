@@ -32,7 +32,7 @@ func (s *Server) usersIndex(w http.ResponseWriter, r *http.Request) {
 		s.Log.Error("list users", "error", err)
 	}
 	s.render(w, r, http.StatusOK, "users_index.html", &usersPage{
-		basePage: s.page(r, "Users", "users"),
+		basePage: s.configPage(r, "Users", "users"),
 		Users:    users,
 		Roles:    store.Roles,
 	})
@@ -180,7 +180,7 @@ func (s *Server) channelsIndex(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.render(w, r, http.StatusOK, "channels_index.html", &channelsPage{
-		basePage: s.page(r, "Notifications", "notifications"),
+		basePage: s.configPage(r, "Notifications", "notifications"),
 		Channels: channels,
 		Types:    store.ChannelTypes,
 		Usage:    usage,
@@ -322,7 +322,7 @@ func (s *Server) webhooksIndex(w http.ResponseWriter, r *http.Request) {
 		s.Log.Error("list webhooks", "error", err)
 	}
 	s.render(w, r, http.StatusOK, "webhooks_index.html", &webhooksPage{
-		basePage: s.page(r, "Webhooks", "webhooks"),
+		basePage: s.configPage(r, "Webhooks", "webhooks"),
 		Webhooks: hooks,
 		Events:   store.WebhookEvents,
 	})
@@ -449,7 +449,7 @@ func (s *Server) tokensIndex(w http.ResponseWriter, r *http.Request) {
 		s.Log.Error("list tokens", "error", err)
 	}
 	s.render(w, r, http.StatusOK, "tokens_index.html", &tokensPage{
-		basePage: s.page(r, "API Tokens", "tokens"),
+		basePage: s.configPage(r, "API Tokens", "tokens"),
 		Tokens:   tokens,
 	})
 }
@@ -478,7 +478,7 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) {
 
 	tokens, _ := s.Store.ListAPITokens(r.Context())
 	s.render(w, r, http.StatusOK, "tokens_index.html", &tokensPage{
-		basePage: s.page(r, "API Tokens", "tokens"),
+		basePage: s.configPage(r, "API Tokens", "tokens"),
 		Tokens:   tokens,
 		NewToken: secret,
 	})
@@ -523,7 +523,7 @@ func (s *Server) applicationIndex(w http.ResponseWriter, r *http.Request) {
 		s.Log.Error("load settings", "error", err)
 	}
 	s.render(w, r, http.StatusOK, "application_index.html", &applicationPage{
-		basePage:    s.page(r, "Application", "application"),
+		basePage:    s.configPage(r, "Application", "application"),
 		Settings:    settings,
 		SMTPPassSet: settings["smtp_password"] != "",
 		DataDir:     s.Cfg.DataDir,
@@ -601,7 +601,7 @@ func (s *Server) auditIndex(w http.ResponseWriter, r *http.Request) {
 	values.Del("page")
 
 	s.render(w, r, http.StatusOK, "audit_index.html", &auditPage{
-		basePage: s.page(r, "Activity Log", "audit"),
+		basePage: s.configPage(r, "Activity Log", "audit"),
 		Entries:  entries,
 		Actions:  actions,
 		Search:   search,

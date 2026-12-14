@@ -21,6 +21,14 @@ func (s *Server) page(r *http.Request, title, nav string) basePage {
 	}
 }
 
+// configPage builds the shared data of a configuration page, including the
+// active tab of that section.
+func (s *Server) configPage(r *http.Request, title, tab string) basePage {
+	bp := s.page(r, title, "configuration")
+	bp.Tab = tab
+	return bp
+}
+
 // redirect flashes a message and sends the browser on.
 func (s *Server) redirect(w http.ResponseWriter, r *http.Request, to, kind, message string) {
 	if message != "" {

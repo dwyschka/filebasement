@@ -135,9 +135,9 @@
                         Next {{cronNext .Cron}} · last {{if .LastRunAt}}{{ago .LastRunAt}}{{else}}never{{end}}
                     </div>
                     {{if $.User.Role.CanWrite}}
-                    <form method="post" action="/jobs/{{$.Job.ID}}/schedules/{{.ID}}" class="flex items-center gap-1 mt-2">
+                    <form method="post" action="/jobs/{{$.Job.ID}}/schedules/{{.ID}}" class="field-row mt-2">
                         {{template "csrf" $.CSRF}}
-                        <input class="input mono" name="cron" value="{{.Cron}}" style="height:1.9rem;font-size:0.75rem;">
+                        <input class="input mono" name="cron" value="{{.Cron}}" style="height:1.9rem;font-size:0.78rem;" aria-label="Cron expression">
                         <input type="hidden" name="name" value="{{.Name}}">
                         <input type="hidden" name="enabled" value="{{if .Enabled}}1{{end}}">
                         <button class="btn btn-xs btn-outline" type="submit" title="Save cron">{{icon "check"}}</button>

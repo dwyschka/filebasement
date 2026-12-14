@@ -7,11 +7,11 @@
 </div>
 
 <div class="card">
-    <form method="get" action="/configuration/audit" class="flex wrap items-center gap-2" style="margin-bottom:1rem;">
-        <div class="input" style="display:flex;align-items:center;gap:0.45rem;max-width:22rem;flex:1 1 14rem;">
+    <form method="get" action="/configuration/audit" class="filterbar">
+        <label class="searchbox">
             {{icon "search"}}
-            <input name="search" value="{{.Search}}" placeholder="Search summary, user or action" style="border:0;background:transparent;padding:0;width:100%;outline:none;color:inherit;">
-        </div>
+            <input name="search" value="{{.Search}}" placeholder="Search summary, user or action">
+        </label>
         <select class="select" name="action" data-auto-submit style="max-width:16rem;">
             <option value="">All actions</option>
             {{range .Actions}}<option value="{{.}}" {{if eq $.Action .}}selected{{end}}>{{.}}</option>{{end}}

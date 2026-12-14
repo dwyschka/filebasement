@@ -89,8 +89,8 @@
         <div class="bar-chart">
             {{range .Activity}}
             <div class="bar" title="{{.Day}}: {{.Success}} ok, {{.Failed}} failed, {{fmtBytes .Bytes}}">
-                <span class="ko" style="height: {{barPct (i64 .Failed) $.MaxActivity}}%"></span>
-                <span class="ok" style="height: {{barPct (i64 .Success) $.MaxActivity}}%"></span>
+                {{if .Failed}}<span class="ko" style="height: {{barPct (i64 .Failed) $.MaxActivity}}%"></span>{{end}}
+                {{if .Success}}<span class="ok" style="height: {{barPct (i64 .Success) $.MaxActivity}}%"></span>{{end}}
             </div>
             {{end}}
         </div>
@@ -103,7 +103,7 @@
         <div class="stack">
             {{range .Jobs}}
             <a href="/jobs/{{.ID}}" class="flex items-center gap-2" style="justify-content:space-between;">
-                <span class="mono tiny" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{.Name}}</span>
+                <span class="tiny" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{.Name}}</span>
                 {{if .LastRunStatus}}{{template "status-badge" .LastRunStatus}}{{else}}<span class="badge badge-outline">Never run</span>{{end}}
             </a>
             {{end}}

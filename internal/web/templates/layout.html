@@ -31,13 +31,8 @@
             <a class="menu-item {{if eq .Nav "remotes"}}active{{end}}" href="/remotes">{{icon "server"}}<span>Remotes</span></a>
 
             {{if and .User .User.Role.IsAdmin}}
-            <div class="nav-section">Configuration</div>
-            <a class="menu-item {{if eq .Nav "notifications"}}active{{end}}" href="/configuration/notifications">{{icon "bell"}}<span>Notifications</span></a>
-            <a class="menu-item {{if eq .Nav "webhooks"}}active{{end}}" href="/configuration/webhooks">{{icon "bolt"}}<span>Webhooks</span></a>
-            <a class="menu-item {{if eq .Nav "users"}}active{{end}}" href="/configuration/users">{{icon "users"}}<span>Users</span></a>
-            <a class="menu-item {{if eq .Nav "tokens"}}active{{end}}" href="/configuration/tokens">{{icon "key"}}<span>API Tokens</span></a>
-            <a class="menu-item {{if eq .Nav "application"}}active{{end}}" href="/configuration/application">{{icon "cog"}}<span>Application</span></a>
-            <a class="menu-item {{if eq .Nav "audit"}}active{{end}}" href="/configuration/audit">{{icon "doc"}}<span>Activity Log</span></a>
+            <div class="nav-section">Administration</div>
+            <a class="menu-item {{if eq .Nav "configuration"}}active{{end}}" href="/configuration/application">{{icon "cog"}}<span>Configuration</span></a>
             {{end}}
         </nav>
 
@@ -66,16 +61,15 @@
     <div class="drawer-backdrop" data-toggle-drawer></div>
 
     <div class="main">
-        <div style="display:flex;align-items:center;gap:0.6rem;padding:0.7rem 1rem;border-bottom:1px solid var(--base-300);" class="mobile-topbar">
-            <button class="btn btn-ghost btn-circle" type="button" data-toggle-drawer aria-label="Open menu">{{icon "menu"}}</button>
-            <a href="/" class="brand" style="padding:0;">
-                <span class="brand-name" style="font-size:0.9rem;">{{.App.Name}}</span>
-            </a>
+        <div class="topbar">
+            <button class="btn btn-ghost btn-sm btn-circle" type="button" data-toggle-drawer aria-label="Open menu">{{icon "menu"}}</button>
+            <a href="/" class="brand"><span class="brand-name">{{.App.Name}}</span></a>
             <span class="right"></span>
-            <button class="btn btn-ghost btn-circle" type="button" data-toggle-theme aria-label="Toggle theme">{{icon "sun"}}</button>
+            <button class="btn btn-ghost btn-sm btn-circle" type="button" data-toggle-theme aria-label="Toggle theme">{{icon "sun"}}</button>
         </div>
 
         <main class="content">
+            {{if .Tab}}{{template "config-tabs" .}}{{end}}
             {{template "content" .}}
         </main>
     </div>
@@ -92,10 +86,6 @@
 </div>
 
 <script src="/static/app.js" defer></script>
-<style>
-    .mobile-topbar { display: none; }
-    @media (max-width: 64rem) { .mobile-topbar { display: flex; } }
-</style>
 </body>
 </html>
 {{end}}

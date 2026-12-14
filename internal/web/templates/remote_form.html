@@ -70,14 +70,14 @@
                 </select>
             </div>
             <div class="field">
-                <label for="private_key">Private key</label>
-                <textarea class="textarea" id="private_key" name="private_key" placeholder="{{if .HasKey}}A key is stored — paste a new one to replace it.{{else}}-----BEGIN OPENSSH PRIVATE KEY-----{{end}}"></textarea>
-                <span class="hint">{{if .HasKey}}A key is stored — leave empty to keep it.{{else}}No key stored yet.{{end}}</span>
-            </div>
-            <div class="field">
                 <label for="password">Password</label>
                 <input class="input" id="password" name="password" type="password" autocomplete="new-password" placeholder="{{if .HasPassword}}A password is stored{{else}}Optional{{end}}">
                 <span class="hint">Needs <span class="mono">sshpass</span> on the server.</span>
+            </div>
+            <div class="field full">
+                <label for="private_key">Private key</label>
+                <textarea class="textarea" id="private_key" name="private_key" rows="6" placeholder="{{if .HasKey}}A key is stored — paste a new one to replace it.{{else}}-----BEGIN OPENSSH PRIVATE KEY-----{{end}}"></textarea>
+                <span class="hint">{{if .HasKey}}A key is stored — leave empty to keep it.{{else}}No key stored yet.{{end}}</span>
             </div>
             <label class="check">
                 <input type="checkbox" name="clear_secret" value="1">

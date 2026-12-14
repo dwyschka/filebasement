@@ -310,9 +310,10 @@ func lastLines(s string, n int) string {
 	return out
 }
 
-// PreviewCommand renders the command a run would execute.
+// PreviewCommand renders the command a run would execute without touching the
+// stored credentials, so the UI can always show it.
 func (e *Engine) PreviewCommand(job *store.SyncJob, dryRun bool) (rsync.Command, error) {
-	cmd, cleanup, err := e.BuildCommand(job, dryRun || job.DryRun)
+	cmd, cleanup, err := e.buildCommand(job, dryRun || job.DryRun, true)
 	cleanup()
 	return cmd, err
 }
@@ -320,6 +321,10 @@ func (e *Engine) PreviewCommand(job *store.SyncJob, dryRun bool) (rsync.Command,
 // BuildCommand assembles the rsync invocation for a job, writing the ssh key
 // to disk when one is needed. The returned cleanup removes that key.
 func (e *Engine) BuildCommand(job *store.SyncJob, dryRun bool) (rsync.Command, func(), error) {
+	return e.buildCommand(job, dryRun, false)
+}
+
+func (e *Engine) buildCommand(job *store.SyncJob, dryRun, preview bool) (rsync.Command, func(), error) {
 	noop := func() {}
 
 	opts := rsync.Options{
@@ -353,7 +358,7 @@ func (e *Engine) BuildCommand(job *store.SyncJob, dryRun bool) (rsync.Command, f
 		if err != nil {
 			return fail(errors.New("the source remote no longer exists"))
 		}
-		shell, extraEnv, cleanup, err := e.sshCommand(remote)
+		shell, extraEnv, cleanup, err := e.sshCommand(remote, preview)
 		if err != nil {
 			return fail(err)
 		}
@@ -365,7 +370,7 @@ func (e *Engine) BuildCommand(job *store.SyncJob, dryRun bool) (rsync.Command, f
 		if err != nil {
 			return fail(errors.New("the destination remote no longer exists"))
 		}
-		shell, extraEnv, cleanup, err := e.sshCommand(remote)
+		shell, extraEnv, cleanup, err := e.sshCommand(remote, preview)
 		if err != nil {
 			return fail(err)
 		}
@@ -385,8 +390,9 @@ func (e *Engine) BuildCommand(job *store.SyncJob, dryRun bool) (rsync.Command, f
 
 var safeName = regexp.MustCompile(`[^a-zA-Z0-9_.-]+`)
 
-// sshCommand builds the ssh prefix used by rsync for one remote.
-func (e *Engine) sshCommand(remote *store.Remote) ([]string, []string, func(), error) {
+// sshCommand builds the ssh prefix used by rsync for one remote. In preview
+// mode nothing is decrypted or written; the key path is only rendered.
+func (e *Engine) sshCommand(remote *store.Remote, preview bool) ([]string, []string, func(), error) {
 	noop := func() {}
 	knownHosts := filepath.Join(e.Cfg.DataDir, "known_hosts")
 	parts := []string{"ssh",
@@ -398,8 +404,15 @@ func (e *Engine) sshCommand(remote *store.Remote) ([]string, []string, func(), e
 	}
 	env := []string{}
 
+	keyPath := filepath.Join(e.Cfg.DataDir, "keys", "remote-"+safeName.ReplaceAllString(remote.Name, "_")+"-"+fmt.Sprint(remote.ID)+".key")
+
 	switch remote.AuthType {
 	case "password":
+		parts = append([]string{e.Cfg.SshpassBin, "-e"}, parts...)
+		if preview {
+			env = append(env, "SSHPASS=••••••")
+			break
+		}
 		password, err := e.Box.Open(remote.Password)
 		if err != nil {
 			return nil, nil, noop, errors.New("the stored password cannot be decrypted, re-enter it on the remote")
@@ -407,11 +420,14 @@ func (e *Engine) sshCommand(remote *store.Remote) ([]string, []string, func(), e
 		if password == "" {
 			return nil, nil, noop, errors.New("this remote uses password authentication but no password is stored")
 		}
-		parts = append([]string{e.Cfg.SshpassBin, "-e"}, parts...)
 		env = append(env, "SSHPASS="+password)
 	case "agent":
 		// Rely on the ambient SSH agent; nothing to add.
 	default:
+		if preview {
+			parts = append(parts, "-i", keyPath)
+			break
+		}
 		key, err := e.Box.Open(remote.PrivateKey)
 		if err != nil {
 			return nil, nil, noop, errors.New("the stored SSH key cannot be decrypted, re-enter it on the remote")
@@ -419,15 +435,13 @@ func (e *Engine) sshCommand(remote *store.Remote) ([]string, []string, func(), e
 		if strings.TrimSpace(key) == "" {
 			return nil, nil, noop, errors.New("this remote uses key authentication but no key is stored")
 		}
-		dir := filepath.Join(e.Cfg.DataDir, "keys")
-		if err := os.MkdirAll(dir, 0o700); err != nil {
+		if err := os.MkdirAll(filepath.Dir(keyPath), 0o700); err != nil {
 			return nil, nil, noop, err
 		}
-		path := filepath.Join(dir, "remote-"+safeName.ReplaceAllString(remote.Name, "_")+"-"+fmt.Sprint(remote.ID)+".key")
-		if err := os.WriteFile(path, []byte(normalizeKey(key)), 0o600); err != nil {
+		if err := os.WriteFile(keyPath, []byte(normalizeKey(key)), 0o600); err != nil {
 			return nil, nil, noop, err
 		}
-		parts = append(parts, "-i", path)
+		parts = append(parts, "-i", keyPath)
 	}
 
 	return parts, env, noop, nil

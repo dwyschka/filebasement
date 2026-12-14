@@ -10,11 +10,11 @@
 </div>
 
 <div class="card">
-    <form method="get" action="/jobs" class="flex wrap items-center gap-2" style="margin-bottom:1rem;">
-        <div class="input" style="display:flex;align-items:center;gap:0.45rem;max-width:22rem;flex:1 1 14rem;">
+    <form method="get" action="/jobs" class="filterbar">
+        <label class="searchbox">
             {{icon "search"}}
-            <input name="search" value="{{.Search}}" placeholder="Search name, path or description" style="border:0;background:transparent;padding:0;width:100%;outline:none;color:inherit;">
-        </div>
+            <input name="search" value="{{.Search}}" placeholder="Search name, path or description">
+        </label>
         <select class="select" name="state" data-auto-submit style="max-width:12rem;">
             <option value="all" {{if eq .State "all"}}selected{{end}}>All ({{index .Counts "all"}})</option>
             <option value="enabled" {{if eq .State "enabled"}}selected{{end}}>Enabled ({{index .Counts "enabled"}})</option>
@@ -35,7 +35,7 @@
                     <th>Schedules</th>
                     <th>Last run</th>
                     <th>State</th>
-                    <th class="actions">Actions</th>
+                    <th class="actions"></th>
                 </tr>
             </thead>
             <tbody>
@@ -54,15 +54,15 @@
                         </div>
                     </td>
                     <td>
-                        {{if .SchedulesCount}}<span class="badge badge-outline">{{icon "calendar"}} {{.SchedulesCount}}</span>{{else}}<span class="muted tiny">—</span>{{end}}
+                        {{if .SchedulesCount}}<span class="badge badge-outline">{{icon "calendar"}}{{.SchedulesCount}}</span>{{else}}<span class="muted tiny">—</span>{{end}}
                     </td>
                     <td>
                         {{if .LastRunStatus}}
-                        <div class="flex items-center gap-1 wrap">
+                        <div class="flex items-center gap-2 wrap">
                             {{template "status-badge" .LastRunStatus}}
                             <span class="tiny muted nowrap">{{ago .LastRunAt}}</span>
                         </div>
-                        {{else}}<span class="muted tiny">never</span>{{end}}
+                        {{else}}<span class="badge badge-outline">Never run</span>{{end}}
                     </td>
                     <td>
                         {{if $.User.Role.CanWrite}}
@@ -83,9 +83,9 @@
                                 {{template "csrf" $.CSRF}}
                                 <button class="btn btn-xs btn-outline" type="submit" {{if not .Enabled}}disabled{{end}} title="Start this sync now">{{icon "play"}} Run</button>
                             </form>
-                            <a class="btn btn-xs btn-ghost" href="/jobs/{{.ID}}/edit" title="Edit">{{icon "pencil"}}</a>
+                            <a class="btn btn-xs btn-ghost" href="/jobs/{{.ID}}/edit" title="Edit this job">{{icon "pencil"}}</a>
                             {{end}}
-                            <a class="btn btn-xs btn-ghost" href="/jobs/{{.ID}}" title="Open">{{icon "arrow-right"}}</a>
+                            <a class="btn btn-xs btn-ghost" href="/jobs/{{.ID}}" title="Open details">{{icon "chevron-right"}}</a>
                         </div>
                     </td>
                 </tr>

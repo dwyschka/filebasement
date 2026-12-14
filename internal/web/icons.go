@@ -60,7 +60,7 @@ func icon(name string) template.HTML {
 	if !ok {
 		path = iconPaths["info"]
 	}
-	return template.HTML(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + path + `</svg>`)
+	return template.HTML(`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + path + `</svg>`)
 }
 
 // logo is the brand mark: two stacked trays with sync arrows and the

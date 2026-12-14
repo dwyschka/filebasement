@@ -67,7 +67,7 @@
             {{range .Channels}}
                 <tr>
                     <td><strong>{{.Name}}</strong></td>
-                    <td><span class="badge badge-outline">{{.Type}}</span></td>
+                    <td><span class="badge badge-outline">{{channelType .Type}}</span></td>
                     <td class="mono tiny">
                         {{if .Config.URL}}{{truncate .Config.URL 48}}{{end}}
                         {{if .Config.ChatID}}chat {{.Config.ChatID}}{{end}}

@@ -7,7 +7,7 @@
 </div>
 
 <div class="card">
-    <form method="get" action="/runs" class="flex wrap items-center gap-2" style="margin-bottom:1rem;">
+    <form method="get" action="/runs" class="filterbar">
         <select class="select" name="job" data-auto-submit style="max-width:18rem;">
             <option value="">All jobs</option>
             {{range .Jobs}}<option value="{{.ID}}" {{if eq $.JobID .ID}}selected{{end}}>{{.Name}}</option>{{end}}
