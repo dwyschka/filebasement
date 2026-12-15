@@ -134,6 +134,36 @@
         {{end}}
     </div>
 
+
+    <div class="card">
+        <div class="card-header">
+            <div class="grow">
+                <div class="card-title">After the sync</div>
+                <div class="card-subtitle">A shell script that runs once the transfer is over — for the steps rsync cannot do.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="post_script_when">Run the script</label>
+                <select class="select" id="post_script_when" name="post_script_when">
+                    <option value="success" {{if eq .Job.PostScriptWhen "success"}}selected{{end}}>After a successful transfer</option>
+                    <option value="always" {{if eq .Job.PostScriptWhen "always"}}selected{{end}}>After every run</option>
+                    <option value="failure" {{if eq .Job.PostScriptWhen "failure"}}selected{{end}}>Only when the transfer failed</option>
+                </select>
+                <span class="hint">A cancelled run never runs the script.</span>
+            </div>
+            <div class="field">
+                <label>Environment</label>
+                <span class="hint mono">FB_JOB_ID FB_JOB_NAME FB_RUN_ID FB_RUN_STATUS FB_RUN_TRIGGER FB_DRY_RUN FB_EXIT_CODE FB_FILES FB_BYTES FB_SOURCE FB_DESTINATION FB_DATA_DIR</span>
+            </div>
+            <div class="field full">
+                <label for="post_script">Script</label>
+                <textarea class="textarea mono" id="post_script" name="post_script" rows="6" placeholder="restic backup /srv/backup&#10;curl -fsS https://healthchecks.example.com/ping/abc">{{.Job.PostScript}}</textarea>
+                <span class="hint">Runs with <span class="mono">sh -c</span> in the data directory, <span class="mono">set -e</span> is not implied. Its output lands in the run log; a non-zero exit marks the run as failed. Empty means no script.</span>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header">
             <div class="grow">

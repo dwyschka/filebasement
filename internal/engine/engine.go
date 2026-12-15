@@ -259,6 +259,30 @@ func (e *Engine) execute(ctx context.Context, runID int64) {
 		}
 	}
 
+	// Post-sync hook: a shell script the job asks for after this outcome.
+	// A cancelled run is final, so the hook never runs for it.
+	if result.Status != store.RunCancelled &&
+		strings.TrimSpace(job.PostScript) != "" &&
+		shouldRunPostScript(job.PostScriptWhen, result.Status) {
+		_ = e.Store.SetRunLog(context.WithoutCancel(ctx), runID,
+			strings.TrimRight(output, "\n")+"\n--- post-sync script running ---\n")
+		hook := e.RunPostScript(ctx, job, run, result.Status, result)
+		if hook.Ran {
+			output = strings.TrimRight(output, "\n") + "\n" + postScriptLog(hook)
+			result.Log = output
+			if hook.Err != nil {
+				if result.ErrorMessage != "" {
+					result.ErrorMessage += "; " + hook.Err.Error()
+				} else {
+					result.ErrorMessage = hook.Err.Error()
+				}
+				result.Status = store.RunFailed
+			}
+			e.Log.Info("post-sync script", "run", runID, "job", job.Name,
+				"exit", hook.ExitCode, "timed_out", hook.TimedOut, "ms", hook.Duration.Milliseconds())
+		}
+	}
+
 	if err := e.Store.FinishRun(context.WithoutCancel(ctx), runID, result); err != nil {
 		e.Log.Error("finish run", "run", runID, "error", err)
 	}

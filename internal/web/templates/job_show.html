@@ -180,6 +180,27 @@
             {{end}}
         </div>
 
+
+        <div class="card">
+            <div class="card-header">
+                <div class="grow">
+                    <div class="card-title">After the sync</div>
+                    <div class="card-subtitle">
+                        {{if .Job.PostScript}}
+                            {{if eq .Job.PostScriptWhen "always"}}Runs a script after every run{{else if eq .Job.PostScriptWhen "failure"}}Runs a script only when the transfer failed{{else}}Runs a script after a successful transfer{{end}}
+                        {{else}}No post-sync script{{end}}
+                    </div>
+                </div>
+                {{if .Job.PostScript}}<span class="badge badge-primary">{{icon "terminal"}} hook</span>{{end}}
+            </div>
+            {{if .Job.PostScript}}
+            <div class="log" style="max-height:12rem;">{{.Job.PostScript}}</div>
+            <p class="tiny muted mt-2">Its output is appended to every run log; a non-zero exit marks the run as failed.</p>
+            {{else}}
+            <p class="muted tiny">Add one under Edit → After the sync to run a command once the transfer is over.</p>
+            {{end}}
+        </div>
+
         <div class="card">
             <div class="card-header">
                 <div class="grow">

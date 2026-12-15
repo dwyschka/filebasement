@@ -37,6 +37,9 @@ One static Go binary. SQLite underneath. No Node, no PHP, no external database.
   protection, bcrypt hashes.
 - **Activity log** — every action stored with the account, IP and user agent:
   sign-ins, job edits, triggers, cancellations, webhook and channel changes.
+- **Post-sync hooks** — a shell script per job that runs after the transfer
+  (on success, on failure or always), with the run's numbers and paths in its
+  environment; its output lands in the run log.
 - **REST API** — bearer tokens (stored hashed) for jobs, runs and triggers.
 - **MCP server** — `/mcp` speaks the Model Context Protocol over HTTP with the same
   tokens, so Claude Code and other agents can inspect and trigger syncs directly.
@@ -93,6 +96,8 @@ DATA_DIR=./data PORT=8080 ./bin/filebasement
 | `RSYNC_BIN` / `SSH_BIN` / `SSHPASS_BIN` | `rsync` / `ssh` / `sshpass` | Binaries to call |
 | `MAX_CONCURRENT_RUNS` | `2` | Parallel rsync processes |
 | `SCHEDULER_ENABLED` | `true` | Run the cron scheduler inside this process |
+| `POST_SCRIPT_TIMEOUT_SECONDS` | `300` | How long a job's post-sync script may run |
+| `BASH_BIN` | `sh` | Shell that runs the post-sync scripts |
 | `MCP_ENABLED` | `true` | Serve the MCP endpoint at `/mcp` |
 | `RUN_LOG_LIMIT_BYTES` | `524288` | Cap for the log kept in the database |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | Seed the first administrator |
@@ -191,6 +196,42 @@ can bridge to the endpoint with `mcp-remote`:
 npx mcp-remote http://localhost:8080/mcp --header "Authorization: Bearer fbt_…"
 ```
 
+
+## Post-sync hooks
+
+Every job can run one shell script after the transfer — for the steps rsync does
+not do: copy the snapshot, refresh a cache, ping a healthcheck, unlock something.
+Pick when it fires on the job form (*After a successful transfer*, *After every
+run*, *Only when the transfer failed*); a cancelled run never triggers it.
+
+```bash
+# the script of a job, as it runs after a successful mirror
+set -e
+restic backup --tag sync "$FB_DESTINATION_PATH"
+curl -fsS "https://hc-ping.com/$(hostname)-mirror"
+```
+
+It runs as `sh -c <script>` in `$DATA_DIR`, kills its whole process group when
+`POST_SCRIPT_TIMEOUT_SECONDS` (default 300) expires, and sees the run in its
+environment:
+
+| Variable | Content |
+| --- | --- |
+| `FB_JOB_ID`, `FB_JOB_NAME` | The sync job |
+| `FB_RUN_ID`, `FB_RUN_STATUS`, `FB_RUN_TRIGGER` | The run: `success`/`failed`, `manual`/`schedule`/`webhook`/`api` |
+| `FB_DRY_RUN` | `true` when nothing was transferred |
+| `FB_EXIT_CODE`, `FB_FILES`, `FB_BYTES`, `FB_DURATION_MS` | rsync's result |
+| `FB_SOURCE`, `FB_DESTINATION` | Human readable ends, e.g. `vps:/var/www` |
+| `FB_SOURCE_PATH`, `FB_DESTINATION_PATH` | The configured paths |
+| `FB_APP_NAME`, `FB_APP_URL`, `FB_RUN_URL` | For messages and links back |
+| `FB_DATA_DIR` | The data directory |
+
+Its output is appended to the run log between a `--- post-sync script ... ---`
+header and footer with the exit code, and is included in the log file under
+`$DATA_DIR/logs`. **A non-zero exit marks the run as failed**, even when rsync
+succeeded, so a broken follow-up step is as visible as a broken transfer. The
+script is stored in the database like every other job field and is visible to
+anyone allowed to edit the job — keep secrets in the environment or on disk.
 
 ## How a run is executed
 

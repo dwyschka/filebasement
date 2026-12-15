@@ -42,6 +42,9 @@ type Config struct {
 	// MCPEnabled exposes the Model Context Protocol endpoint at /mcp.
 	MCPEnabled bool
 
+	// PostScriptTimeout caps how long a job's post-sync script may run.
+	PostScriptTimeout time.Duration
+
 	AdminEmail    string
 	AdminPassword string
 	AdminName     string
@@ -120,6 +123,7 @@ func Load(version string) (*Config, error) {
 		MaxConcurrentRuns: envInt("MAX_CONCURRENT_RUNS", 2),
 		RunLogLimit:       envInt("RUN_LOG_LIMIT_BYTES", 512*1024),
 		MCPEnabled:        envBool("MCP_ENABLED", true),
+		PostScriptTimeout: time.Duration(envInt("POST_SCRIPT_TIMEOUT_SECONDS", 300)) * time.Second,
 		AdminEmail:        env("ADMIN_EMAIL", ""),
 		AdminPassword:     env("ADMIN_PASSWORD", ""),
 		AdminName:         env("ADMIN_NAME", "Administrator"),
@@ -131,6 +135,9 @@ func Load(version string) (*Config, error) {
 	}
 	if cfg.RunLogLimit < 4096 {
 		cfg.RunLogLimit = 4096
+	}
+	if cfg.PostScriptTimeout <= 0 {
+		cfg.PostScriptTimeout = 5 * time.Minute
 	}
 
 	return cfg, nil

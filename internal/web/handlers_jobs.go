@@ -90,6 +90,7 @@ func (s *Server) jobNew(w http.ResponseWriter, r *http.Request) {
 			Enabled: true, Archive: true, Compress: true,
 			SourceType: "remote", DestinationType: "local",
 			NotificationTrigger: "failure", NotificationSelection: "all",
+			PostScriptWhen: engine.PostScriptOnSuccess,
 		},
 		Remotes:  remotes,
 		Channels: channels,
@@ -199,6 +200,8 @@ func (s *Server) jobInputFromForm(r *http.Request) (store.SyncJobInput, []string
 		ExtraArgs:             strings.TrimSpace(v.Get("extra_args")),
 		NotificationTrigger:   defaultString(trimmed(v, "notification_trigger"), "failure"),
 		NotificationSelection: defaultString(trimmed(v, "notification_selection"), "all"),
+		PostScript:            strings.TrimSpace(v.Get("post_script")),
+		PostScriptWhen:        engine.NormalisePostScriptWhen(v.Get("post_script_when")),
 	}
 	in.CreatedBy = 0
 	for _, raw := range v["channel_ids"] {
@@ -241,6 +244,9 @@ func (s *Server) jobInputFromForm(r *http.Request) (store.SyncJobInput, []string
 	}
 	if len(in.ExtraArgs) > 2000 {
 		problems = append(problems, "The extra arguments are too long.")
+	}
+	if len(in.PostScript) > 20000 {
+		problems = append(problems, "The post-sync script is too long (20000 characters at most).")
 	}
 	return in, problems
 }

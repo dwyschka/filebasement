@@ -32,12 +32,16 @@ type SyncJob struct {
 	ExtraArgs             string
 	NotificationTrigger   string // always | failure | never
 	NotificationSelection string // all | selected
-	WebhookToken          string
-	LastRunAt             time.Time
-	CreatedAt             time.Time
-	UpdatedAt             time.Time
-	CreatedBy             int64
-	CreatedByName         string
+	// PostScript is a shell script executed after the transfer, when
+	// PostScriptWhen matches the outcome of the run.
+	PostScript     string
+	PostScriptWhen string // success | always | failure
+	WebhookToken   string
+	LastRunAt      time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	CreatedBy      int64
+	CreatedByName  string
 
 	// Joined / derived, filled by the store.
 	SourceRemoteName      string
@@ -90,6 +94,7 @@ const syncJobColumns = `j.id, j.name, j.description, j.source_type, COALESCE(j.s
 	j.destination_type, COALESCE(j.destination_remote_id, 0), j.destination_path,
 	j.enabled, j.dry_run, j.archive, j.delete_extra, j.compress, j.checksum, j.bandwidth_limit_kb,
 	j.exclude_patterns, j.extra_args, j.notification_trigger, j.notification_selection, j.webhook_token,
+	j.post_script, j.post_script_when,
 	COALESCE(j.last_run_at, ''), j.created_at, j.updated_at, COALESCE(j.created_by, 0), COALESCE(u.name, ''),
 	COALESCE(sr.name, ''), COALESCE(dr.name, ''),
 	(SELECT COUNT(*) FROM schedules sc WHERE sc.sync_job_id = j.id),
@@ -109,6 +114,7 @@ func scanSyncJob(row interface{ Scan(...any) error }) (*SyncJob, error) {
 		&j.DestinationType, &j.DestinationRemoteID, &j.DestinationPath,
 		&enabled, &dry, &archive, &del, &compress, &checksum, &j.BandwidthLimitKB,
 		&j.ExcludePatterns, &j.ExtraArgs, &j.NotificationTrigger, &j.NotificationSelection, &j.WebhookToken,
+		&j.PostScript, &j.PostScriptWhen,
 		&lastRun, &created, &updated, &j.CreatedBy, &j.CreatedByName,
 		&j.SourceRemoteName, &j.DestinationRemoteName, &j.SchedulesCount, &j.ChannelsCount, &j.LastRunStatus)
 	if err != nil {
@@ -207,6 +213,8 @@ type SyncJobInput struct {
 	ExtraArgs             string
 	NotificationTrigger   string
 	NotificationSelection string
+	PostScript            string
+	PostScriptWhen        string
 	ChannelIDs            []int64
 	CreatedBy             int64
 }
@@ -226,14 +234,16 @@ func (s *Store) CreateSyncJob(ctx context.Context, in SyncJobInput) (*SyncJob, e
 		res, err := tx.ExecContext(ctx, `INSERT INTO sync_jobs
 			(name, description, source_type, source_remote_id, source_path, destination_type, destination_remote_id, destination_path,
 			 enabled, dry_run, archive, delete_extra, compress, checksum, bandwidth_limit_kb, exclude_patterns, extra_args,
-			 notification_trigger, notification_selection, webhook_token, created_at, updated_at, created_by)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			 notification_trigger, notification_selection, webhook_token,
+			 post_script, post_script_when, created_at, updated_at, created_by)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			strings.TrimSpace(in.Name), strings.TrimSpace(in.Description), in.SourceType,
 			nullInt(in.SourceRemoteID), strings.TrimSpace(in.SourcePath), in.DestinationType,
 			nullInt(in.DestinationRemoteID), strings.TrimSpace(in.DestinationPath),
 			bit(in.Enabled), bit(in.DryRun), bit(in.Archive), bit(in.DeleteExtra), bit(in.Compress), bit(in.Checksum),
 			in.BandwidthLimitKB, strings.TrimSpace(in.ExcludePatterns), strings.TrimSpace(in.ExtraArgs),
-			in.NotificationTrigger, in.NotificationSelection, cryptToken(), now, now, nullInt(in.CreatedBy))
+			in.NotificationTrigger, in.NotificationSelection, cryptToken(),
+			in.PostScript, in.PostScriptWhen, now, now, nullInt(in.CreatedBy))
 		if err != nil {
 			return err
 		}
@@ -254,14 +264,16 @@ func (s *Store) UpdateSyncJob(ctx context.Context, id int64, in SyncJobInput) er
 			destination_type = ?, destination_remote_id = ?, destination_path = ?,
 			enabled = ?, dry_run = ?, archive = ?, delete_extra = ?, compress = ?, checksum = ?,
 			bandwidth_limit_kb = ?, exclude_patterns = ?, extra_args = ?,
-			notification_trigger = ?, notification_selection = ?, updated_at = ?
+			notification_trigger = ?, notification_selection = ?,
+			post_script = ?, post_script_when = ?, updated_at = ?
 			WHERE id = ?`,
 			strings.TrimSpace(in.Name), strings.TrimSpace(in.Description), in.SourceType,
 			nullInt(in.SourceRemoteID), strings.TrimSpace(in.SourcePath), in.DestinationType,
 			nullInt(in.DestinationRemoteID), strings.TrimSpace(in.DestinationPath),
 			bit(in.Enabled), bit(in.DryRun), bit(in.Archive), bit(in.DeleteExtra), bit(in.Compress), bit(in.Checksum),
 			in.BandwidthLimitKB, strings.TrimSpace(in.ExcludePatterns), strings.TrimSpace(in.ExtraArgs),
-			in.NotificationTrigger, in.NotificationSelection, Now(), id)
+			in.NotificationTrigger, in.NotificationSelection,
+			in.PostScript, in.PostScriptWhen, Now(), id)
 		if err != nil {
 			return err
 		}

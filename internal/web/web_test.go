@@ -506,3 +506,87 @@ func TestStaticAssetsAreServed(t *testing.T) {
 		t.Fatalf("css missing on disk: %v", err)
 	}
 }
+
+func TestJobPostScriptRoundTrip(t *testing.T) {
+	app := newTestApp(t)
+	ctx := context.Background()
+	if _, err := app.store.CreateUser(ctx, "Admin", "admin@example.com", "password123", store.RoleAdmin); err != nil {
+		t.Fatal(err)
+	}
+	app.signIn(t, "admin@example.com", "password123")
+
+	token := app.csrfFrom(t, "/jobs/new")
+	script := "restic backup \"$FB_DESTINATION_PATH\"\ncurl -fsS https://hc.example.com/ping/abc"
+	resp, body := app.post(t, "/jobs", url.Values{
+		"_csrf":                {token},
+		"name":                 {"Mirror with hook"},
+		"source_type":          {"local"},
+		"source_path":          {"/srv/source"},
+		"destination_type":     {"local"},
+		"destination_path":     {"/srv/backup"},
+		"enabled":              {"1"},
+		"archive":              {"1"},
+		"post_script":          {script},
+		"post_script_when":     {"always"},
+		"notification_trigger": {"failure"},
+	})
+	if resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("create = %d, want a redirect", resp.StatusCode)
+	}
+
+	jobs, err := app.store.ListSyncJobs(ctx, store.JobFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("got %d jobs, want 1", len(jobs))
+	}
+	job := jobs[0]
+	if job.PostScript != script {
+		t.Errorf("post script = %q, want %q", job.PostScript, script)
+	}
+	if job.PostScriptWhen != "always" {
+		t.Errorf("post script when = %q, want always", job.PostScriptWhen)
+	}
+
+	// The detail page and the edit form show it again.
+	_, body = app.get(t, "/jobs/"+itoa(job.ID))
+	for _, want := range []string{"After the sync", "restic backup"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("job page is missing %q", want)
+		}
+	}
+	_, body = app.get(t, "/jobs/"+itoa(job.ID)+"/edit")
+	if !strings.Contains(body, "hc.example.com/ping/abc") {
+		t.Error("the edit form does not show the stored script")
+	}
+	if !strings.Contains(body, `value="always" selected`) {
+		t.Error("the edit form does not preselect the script trigger")
+	}
+
+	// An unknown trigger falls back to the default instead of being stored.
+	token = app.csrfFrom(t, "/jobs/"+itoa(job.ID)+"/edit")
+	if resp, _ := app.post(t, "/jobs/"+itoa(job.ID), url.Values{
+		"_csrf":                {token},
+		"name":                 {"Mirror with hook"},
+		"source_type":          {"local"},
+		"source_path":          {"/srv/source"},
+		"destination_type":     {"local"},
+		"destination_path":     {"/srv/backup"},
+		"enabled":              {"1"},
+		"post_script_when":     {"whenever"},
+		"notification_trigger": {"failure"},
+	}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("update = %d, want a redirect", resp.StatusCode)
+	}
+	updated, err := app.store.SyncJobByID(ctx, job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.PostScriptWhen != "success" {
+		t.Errorf("post script when = %q, want the fallback success", updated.PostScriptWhen)
+	}
+	if updated.PostScript != "" {
+		t.Errorf("the script was not cleared: %q", updated.PostScript)
+	}
+}

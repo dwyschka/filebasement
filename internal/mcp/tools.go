@@ -181,6 +181,9 @@ type jobView struct {
 	LastRunStatus string `json:"last_run_status,omitempty"`
 	Webhook       string `json:"webhook_path"`
 	Notify        string `json:"notify"`
+	// PostScriptWhen is set when the job runs a shell script after the
+	// transfer; the script itself is only shown by get_sync_job.
+	PostScriptWhen string `json:"post_script_when,omitempty"`
 }
 
 type runView struct {
@@ -228,6 +231,9 @@ func toJobView(job *store.SyncJob) jobView {
 		LastRunStatus: job.LastRunStatus,
 		Webhook:       "/api/webhooks/" + job.WebhookToken,
 		Notify:        job.NotificationTrigger,
+	}
+	if strings.TrimSpace(job.PostScript) != "" {
+		view.PostScriptWhen = job.PostScriptWhen
 	}
 	if !job.LastRunAt.IsZero() {
 		view.LastRunAt = store.FormatTime(job.LastRunAt)
@@ -348,6 +354,9 @@ func (s *Server) getSyncJobTool() *tool {
 				fmt.Fprintf(&b, "Excludes: %s\n", strings.ReplaceAll(job.ExcludePatterns, "\n", ", "))
 			}
 			fmt.Fprintf(&b, "Notifications: %s\nWebhook: POST /api/webhooks/%s\n", job.NotificationTrigger, job.WebhookToken)
+			if script := strings.TrimSpace(job.PostScript); script != "" {
+				fmt.Fprintf(&b, "Post-sync script (%s):\n%s\n", job.PostScriptWhen, script)
+			}
 			if len(scheduleViews) == 0 {
 				b.WriteString("Schedules: none\n")
 			} else {
