@@ -213,6 +213,24 @@ npx mcp-remote http://localhost:8080/mcp --header "Authorization: Bearer fbt_…
 A run can be cancelled at any time; the worker then kills the rsync process group
 and records the run as cancelled.
 
+## Coolify
+
+`docker-compose.coolify.yml` is the variant for a Coolify *Docker Compose*
+resource. It differs from the plain file in three ways: no published ports (the
+service only `expose`s 8080 and Coolify's Traefik routes to it), `SECURE_COOKIES`
+is on because TLS terminates in the proxy, and the magic variable
+`SERVICE_FQDN_FILEBASEMENT_8080` lets Coolify create the domain, the certificate
+and the proxy labels by itself. `APP_URL` is filled from `SERVICE_URL_FILEBASEMENT`,
+so the links in notifications point at the public host.
+
+1. New resource → Docker Compose, source = this repository,
+   compose file location `/docker-compose.coolify.yml`.
+2. Set `FILEBASEMENT_DOMAIN` (e.g. `sync.example.com`) and, if you like,
+   `ADMIN_EMAIL` / `ADMIN_PASSWORD` and `PUID` / `PGID`.
+3. Add a bind mount per path your jobs transfer (see the comments in the file) —
+   they must match the paths you enter in the UI.
+4. Deploy. `/data` is a named volume, so it lands in Coolify's volume backups.
+
 ## Building the image
 
 `.github/workflows/build.yml` runs `go vet`, `go test -race` and builds a

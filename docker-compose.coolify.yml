@@ -1,0 +1,89 @@
+# Filebasement on Coolify.
+#
+# Use this file instead of docker-compose.yml when the resource is a Coolify
+# "Docker Compose" application: Coolify terminates TLS itself (Traefik) and
+# passes the public URL in, so the service only exposes its port internally.
+#
+#   1. New resource → Docker Compose
+#   2. Either point it at this repository with
+#        Compose file location: /docker-compose.coolify.yml
+#      or paste this file and set the image tag.
+#   3. Set FILEBASEMENT_DOMAIN to the hostname Coolify should route
+#      (e.g. sync.example.com) and deploy.
+#   4. Mount the paths your sync jobs read and write (see the commented
+#      volumes on the service) — Coolify cannot guess them.
+#
+# Environment variables in Coolify (Environment Variables tab):
+#   FILEBASEMENT_DOMAIN   hostname for the generated route, e.g. sync.example.com
+#   APP_KEY               optional, 32-byte base64 key; otherwise generated in /data
+#   ADMIN_EMAIL           optional, seeds the first administrator
+#   ADMIN_PASSWORD        optional, see above
+#   PUID / PGID           uid:gid that owns /data and the mounted sync paths
+
+services:
+  filebasement:
+    image: ghcr.io/dwyschka/filebasement:${FILEBASEMENT_TAG:-latest}
+
+    # Coolify reads SERVICE_FQDN_<SERVICE>_<PORT> to create the route, the
+    # Let's Encrypt certificate and the reverse proxy labels. It also injects
+    # SERVICE_URL_FILEBASEMENT (https://…), which the app uses for the links
+    # in notifications.
+    environment:
+      - APP_NAME=${APP_NAME:-Filebasement}
+      # Coolify injects SERVICE_URL_FILEBASEMENT (https://your-host); the app
+      # uses it for the links inside notifications.
+      - APP_URL=${SERVICE_URL_FILEBASEMENT:-http://localhost:8080}
+      # Behind Coolify's Traefik the app is always served over HTTPS.
+      - SECURE_COOKIES=true
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - TZ=${TZ:-UTC}
+      # Optional: a fixed 32-byte base64 key, otherwise one is generated in /data.
+      - APP_KEY=${APP_KEY:-}
+      # Optional: seeds the first administrator instead of the setup wizard.
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ADMIN_NAME=${ADMIN_NAME:-Administrator}
+      # uid:gid that owns /data and the mounted sync paths.
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - MAX_CONCURRENT_RUNS=${MAX_CONCURRENT_RUNS:-2}
+      - SCHEDULER_ENABLED=${SCHEDULER_ENABLED:-true}
+      - MCP_ENABLED=${MCP_ENABLED:-true}
+      # Magic variable: Coolify reads this key, creates the route, the
+      # Let's Encrypt certificate and the Traefik labels, and fills in the
+      # domain itself. Leave the value empty.
+      - SERVICE_FQDN_FILEBASEMENT_8080
+
+    # No "ports": Coolify routes traffic through its proxy to this port.
+    expose:
+      - "8080"
+
+    volumes:
+      # Database, app.key, known_hosts and run logs. Named volume so it is
+      # included in Coolify's volume backups.
+      - filebasement-data:/data
+      # The paths your sync jobs use must be mounted here. Coolify supports
+      # host bind mounts, which you have to add per instance, e.g.:
+      #   - /mnt/pool/media:/srv/media
+      #   - /mnt/backup:/srv/backup
+      # Keep them identical to the paths you enter in the UI, otherwise rsync
+      # runs against the container's own filesystem.
+
+    # The image ships a HEALTHCHECK; repeated here so Coolify shows the state.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    # rsync needs the same clock as the hosts it talks to, and a restart policy
+    # that survives a deploy. Coolify sets restart: unless-stopped itself.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  filebasement-data:
